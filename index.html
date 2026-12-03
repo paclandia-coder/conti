@@ -309,10 +309,11 @@ const ser=()=>JSON.stringify(S,(k,v)=>k==='m'&&Array.isArray(v)?undefined:v);
 const blank=()=>MESI.map(()=>({p:null,k:false,t:''}));
 function hydrate(){if(!S.inv)S.inv=[];for(const c of S.cats){if(!c.y)c.y={};if(c.m&&!c.y[YEAR])c.y[YEAR]=c.m;c.m=c.y[YEAR]||(c.y[YEAR]=blank())}
  const ini=S.cats.find(c=>c.g==='ini');if(ini&&ini.m[0].p==null&&!S.mov.some(x=>x.cat===ini.id&&yr(x.d)===YEAR)){const prev=S.mov.filter(x=>yr(x.d)===YEAR-1);if(prev.length){ini.m[0].p=Math.round(prev.reduce((a,x)=>a+x.v,0)*100)/100;ini.m[0].t='riporto dal 31/12/'+(YEAR-1)+': controlla e conferma'}}}
-let wt=null,busy=false;
+let wt=null,busy=false,lastUp=null;
 const hm=()=>{const d=new Date();return pad2(d.getHours())+':'+pad2(d.getMinutes())};
 function status(txt,cls){$('stxt').textContent=txt;$('sdot').className=cls||''}
-const pack=()=>JSON.stringify({app:'conti-correnti',v:1,salvato:new Date().toISOString(),dati:JSON.parse(ser())},null,1);
+const packOf=s=>JSON.stringify({app:'conti-correnti',v:1,salvato:new Date().toISOString(),dati:JSON.parse(s)},null,1);
+const pack=()=>packOf(ser());
 function loadPacked(txt){const o=JSON.parse(txt);const d=o&&o.dati;if(!d||!d.cats||!d.mov)throw new Error('formato');S=d;hydrate()}
 /* --- Dropbox: cartella dell'app "gestione conto corrente" --- */
 const DBX={key:'uhoqezmfu92s58m',path:'/conti correnti dati.json',ls:'conti-dbx'};
@@ -326,13 +327,13 @@ function stamp(){const d=new Date();return `${d.getFullYear()}-${pad2(d.getMonth
 async function backupOld(at){try{await api(at,'files/copy_v2',{from_path:DBX.path,to_path:`${BK.dir}/conti correnti dati ${stamp()}.json`,autorename:true})}catch(e){}}
 async function pruneBackups(at){try{const r=await api(at,'files/list_folder',{path:BK.dir});if(!r.ok)return;const L=(await r.json()).entries.filter(e=>e['.tag']==='file'&&/^conti correnti dati .*\.json$/i.test(e.name)).sort((a,b)=>a.name.localeCompare(b.name));for(const e of L.slice(0,Math.max(0,L.length-BK.keep)))await api(at,'files/delete_v2',{path:e.path_lower})}catch(e){}}
 async function dbxUp(){if(!dbx||!dbx.rt)return;busy=true;try{const at=await token();const mode=dbx.rev?{'.tag':'update',update:dbx.rev}:{'.tag':'add'};
- if(dbx.rev)await backupOld(at);
- const r=await fetch('https://content.dropboxapi.com/2/files/upload',{method:'POST',headers:{Authorization:'Bearer '+at,'Content-Type':'application/octet-stream','Dropbox-API-Arg':JSON.stringify({path:DBX.path,mode,autorename:false,mute:true})},body:pack()});
+ const sent=ser();if(dbx.rev)await backupOld(at);
+ const r=await fetch('https://content.dropboxapi.com/2/files/upload',{method:'POST',headers:{Authorization:'Bearer '+at,'Content-Type':'application/octet-stream','Dropbox-API-Arg':JSON.stringify({path:DBX.path,mode,autorename:false,mute:true})},body:packOf(sent)});
  if(r.status===409){busy=false;await pull(true);toast('Dati aggiornati da un altro dispositivo: ripeti l\'ultima modifica');return}
- if(!r.ok)throw new Error('up '+r.status);dbx.rev=(await r.json()).rev;dbxSave();status('Dropbox · salvato '+hm(),'ok');pruneBackups(at)}catch(e){status('Dropbox non raggiungibile: tocca qui','err')}busy=false}
+ if(!r.ok)throw new Error('up '+r.status);dbx.rev=(await r.json()).rev;lastUp=sent;dbxSave();status('Dropbox · salvato '+hm(),'ok');pruneBackups(at)}catch(e){status('Dropbox non raggiungibile: tocca qui','err')}busy=false}
 async function pull(force){if(!dbx||!dbx.rt||(busy&&!force)||wt)return;busy=true;try{const f=await dbxDown();if(!f){dbx.rev=null;busy=false;await dbxUp();return}
- if(f.rev!==dbx.rev||force){loadPacked(f.txt);dbx.rev=f.rev;dbxSave();if(!edit)render();yearOpts()}status('Dropbox · allineato '+hm(),'ok')}catch(e){status('Dropbox non raggiungibile: tocca qui','err')}busy=false}
-const save=()=>{try{localStorage.setItem(KEY,ser())}catch(e){}if(dbx&&dbx.rt){status('Dropbox · salvataggio…','');clearTimeout(wt);wt=setTimeout(()=>{wt=null;dbxUp()},700)}};
+ if(f.rev!==dbx.rev||force){loadPacked(f.txt);dbx.rev=f.rev;lastUp=ser();dbxSave();if(!edit)render();yearOpts()}status('Dropbox · allineato '+hm(),'ok')}catch(e){status('Dropbox non raggiungibile: tocca qui','err')}busy=false}
+const save=()=>{const s=ser();try{localStorage.setItem(KEY,s)}catch(e){}if(dbx&&dbx.rt&&s!==lastUp){status('Dropbox · salvataggio…','');clearTimeout(wt);wt=setTimeout(()=>{wt=null;dbxUp()},700)}};
 const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 let pkce=null;
 async function startAuth(){const a=new Uint8Array(48);crypto.getRandomValues(a);const v=b64u(a);let ch=v,meth='plain';try{ch=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));meth='S256'}catch(e){}pkce=v;
