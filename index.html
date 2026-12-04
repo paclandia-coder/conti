@@ -366,7 +366,7 @@ let tt;function toast(msg){$('undo').textContent='Annulla';$('undo').onclick=nul
 function reindex(){IDX={};for(const x of S.mov){if(yr(x.d)!==YEAR)continue;const k=x.cat+'|'+mon(x.d);const o=IDX[k]||(IDX[k]={sum:0,n:0});o.sum+=x.v;o.n++}}
 const cons=(c,m)=>{const o=IDX[c.id+'|'+m];return o?Math.round(o.sum*100)/100:null};
 const nmov=(c,m)=>IDX[c.id+'|'+m]?.n||0;
-const used=(c,m)=>c.m[m].p!=null||cons(c,m)!=null;
+const used=(c,m)=>c.m[m].p!=null||cons(c,m)!=null||!!c.m[m].sh;
 function st(c,m){const e=c.m[m],cv=cons(c,m);if(e.k)return 'ok';if(cv!=null&&e.p!=null&&Math.abs(cv-e.p)<.005)return 'ok';return cv!=null?'part':'open'}
 function eff(c,m){const s=st(c,m),cv=cons(c,m),p=c.m[m].p??0;if(s==='ok')return cv??p;if(s==='part')return Math.abs(cv)>Math.abs(p)?cv:p;return p}
 function stats(m){let ini=0,inc=0,out=0,tr=0,tot=0,ok=0,pt=0,dev=0;for(const c of S.cats){if(!used(c,m))continue;tot++;const s=st(c,m),cv=cons(c,m),p=c.m[m].p;if(s==='ok'){ok++;if(cv!=null&&p!=null)dev+=cv-p}else if(s==='part')pt++;const v=eff(c,m);if(c.g==='ini')ini+=v;else if(c.g==='gir')tr+=v;else if(v>0)inc+=v;else out+=v}return{ini,inc,out,tr,tot,ok,pt,dev,net:ini+inc+out+tr}}
@@ -416,7 +416,7 @@ const toolsHtml=(v,extra='')=>`<span class="tools">${extra}<button type="button"
 function ghead(key,title,small,badge,ok,total){const op=ui.open.has(key);return `<button type="button" class="gh" data-key="${key}" aria-expanded="${op}"><span class="chev"></span><h3>${title}${small?`<small>${small}</small>`:''}</h3>${badge?`<span class="badge${ok?' ok':''}">${badge}</span>`:'<span></span>'}<span class="num">${total}</span></button>`}
 function rowHtml(c,m){const e=c.m[m],v=eff(c,m),s=st(c,m),cv=cons(c,m),n=nmov(c,m);let sub,dif='';
  if(s==='ok'){if(cv!=null&&e.p!=null&&Math.abs(cv-e.p)>.005){const d=cv-e.p;sub='Chiusa · previsto '+eur(e.p);dif=`<span class="dif num ${d<0?'o':'u'}">${eur(d,1)}</span>`}else sub=n>1?`Chiusa · ${n} movimenti`:'Chiusa come previsto'}
- else if(s==='part')sub=e.p==null?`Fuori budget · ${n} mov.`:`Pagati ${eur(cv)} di ${eur(e.p)}`;else sub='Da pagare';
+ else if(s==='part')sub=e.p==null?`Fuori budget · ${n} mov.`:`Pagati ${eur(cv)} di ${eur(e.p)}`;else sub=e.p==null?'Nessun importo · tocca per aggiungere':'Da pagare';
  if(e.t)sub+=` · <em>${esc(e.t)}</em>`;
  return `<div class="row${s==='ok'?' k':s==='part'?' p':''}" data-id="${c.id}"><button type="button" class="chk" data-act="tog" aria-label="${esc(full(c))}: ${s==='ok'?'chiusa':s==='part'?'parziale, tocca per chiudere':'da pagare, tocca per chiudere'}"><span class="${s==='part'?'part':''}"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg></span></button><button type="button" class="body" data-act="edit"><span class="nm">${esc(c.n)}</span><span class="sub">${sub}</span></button><div class="amt"><b class="num ${v>0?'in':''} ${s==='open'?'fc':''}">${eur(v,1)}</b>${dif}</div></div>`}
 function renderMese(){
@@ -433,9 +433,9 @@ function renderMese(){
   if(g==='auto')for(const sb of subsOf(cs)){const ss=cs.filter(c=>c.s===sb);h+=`<div class="sh"><span>${esc(sb)}</span><span class="num">${eur(ss.reduce((a,c)=>a+eff(c,m),0),1)}</span></div>`+ss.map(c=>rowHtml(c,m)).join('')}
   else h+=cs.map(c=>rowHtml(c,m)).join('');
   h+='</div></section>'}
- h+=`<button type="button" class="add" id="addv">+ Aggiungi voce a ${MESI[m]}</button><p class="note">Prototipo con i dati ${YEAR} del foglio “conto paolo”: le voci già confermate sono state importate come spese registrate a fine mese, il saldo iniziale come movimento del 1° gennaio. Le modifiche restano su questo dispositivo finché non colleghiamo Dropbox.</p></div></div>`;
+ h+=`<button type="button" class="add" id="addv">+ Aggiungi voce a ${MESI[m]}</button><p class="note">Tocca una voce per vedere le spese registrate, aggiungerne o modificarla. I dati si salvano su Dropbox a ogni conferma.</p></div></div>`;
  $('main').innerHTML=h;draw();
- const sel=$('months').querySelector('[aria-pressed=true]');if(sel&&innerWidth<900)sel.scrollIntoView({inline:'center',block:'nearest'});
+ const sel=$('months').querySelector('[aria-pressed=true]');if(sel&&innerWidth<900)sel.scrollIntoView({inline:'center',block:'nearest'});if(ui.newId){const r=document.querySelector(`.row[data-id="${ui.newId}"]`);ui.newId=null;if(r)r.scrollIntoView({block:'center'})}
 }
 function draw(){
  const s=$('chart');if(!s)return;const W=s.clientWidth,H=s.clientHeight;if(!W)return;
@@ -583,7 +583,7 @@ $('sheet').addEventListener('submit',ev=>{ev.preventDefault();if(!edit)return;
  if(edit.mode==='voce'){const c=cat(edit.id),n=$('v-n').value.trim();if(!n){$('v-n').focus();return}const g=$('v-g').value;let s='';if(g==='auto'){s=$('v-s').value;if(s==='__new'){s=$('v-nv').value.trim();if(!s){$('v-nv').focus();return}}}
   snap(`${n} aggiornata`);const d=edit.inc?1:-1;if(d!==c.d){for(const e of c.m)if(e.p!=null)e.p=-e.p;c.d=d}c.n=n;if(c.g!==g){ui.open.add('bud:'+g)}c.g=g;c.s=s;close();render();return}
  const sg=edit.inc?1:-1,p=parse($('f-p').value);let c=edit.id?cat(edit.id):null;
- if(!c){const n=$('f-n').value.trim();if(!n){$('f-n').focus();return}snap('Voce aggiunta');const g=$('f-g').value;c={id:'n'+Date.now(),n,g,s:g==='auto'?$('f-s').value:'',d:sg,m:MESI.map(()=>({p:null,k:false,t:''}))};S.cats.push(c)}else snap('Voce aggiornata');
+ if(!c){const n=$('f-n').value.trim();if(!n){$('f-n').focus();return}snap('Voce aggiunta');const g=$('f-g').value;c={id:'n'+Date.now(),n,g,s:g==='auto'?$('f-s').value:'',d:sg,m:MESI.map(()=>({p:null,k:false,t:''}))};c.m[edit.m].sh=true;S.cats.push(c);ui.open.add('mese:'+g);ui.open.add('bud:'+g);ui.newId=c.id}else snap('Voce aggiornata');
  const e=c.m[edit.m];e.p=p==null?null:p*sg;if($('f-k'))e.k=$('f-k').checked;e.t=$('f-note').value.trim();
  if($('f-r').checked)for(let j=edit.m+1;j<12;j++)c.m[j].p=e.p;
  close();render()});
@@ -650,7 +650,7 @@ $('sheet').addEventListener('click',async ev=>{const id=ev.target.id;
  if(id==='d-off'){dbx=null;dbxSave();close();status('Non collegato a Dropbox','');toast('Dropbox scollegato da questo browser')}
  if(id==='d-exp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pack()],{type:'application/json'}));a.download='conti correnti dati '+TODAY+'.json';document.body.appendChild(a);a.click();a.remove()}});
 $('sheet').addEventListener('change',async ev=>{if(ev.target.id!=='d-imp')return;const f=ev.target.files[0];if(!f)return;try{const txt=await f.text();snap('Dati importati');loadPacked(txt);close();render();yearOpts()}catch(e){hist.pop();toast('File non valido')}});
-const APPV='202612041604';let upShown=false;
+const APPV='202612041610';let upShown=false;
 async function checkUpdate(){if(upShown||location.protocol==='file:')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APPV){upShown=true;$('tmsg').textContent='Nuova versione dell\'app disponibile';$('undo').textContent='Aggiorna';$('undo').onclick=()=>location.reload();$('toast').classList.add('on');clearTimeout(tt)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();checkUpdate()}});checkUpdate();
 status(dbx&&dbx.rt?'Dropbox · lettura…':'Non collegato a Dropbox','');
