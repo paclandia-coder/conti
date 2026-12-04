@@ -232,6 +232,7 @@ td.p{background:repeating-linear-gradient(135deg,var(--az) 0 6px,transparent 6px
 .dot.ok{border-color:var(--sky);background:var(--sky)}
 .ql h3{font-size:15px;margin:18px 4px 6px}
 .qi{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:10px;border-top:1px solid var(--line);padding:6px 0 6px 4px}
+.qi{cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .qi time{font-size:13px;color:var(--mute);width:3.6em}
 .qi .nm{font-size:15px}
 .qi .sub{display:block}
@@ -406,7 +407,7 @@ function qside(){
  $('ql').innerHTML='<h3>Ultime spese registrate</h3>'+(rec.length?rec.map(mvHtml).join(''):'<p class="mute">Le spese che registri compariranno qui. Prova con un pieno di benzina.</p>');
 }
 function unzero(id){const x=S.mov.find(m=>m.id===id);if(x&&x.v===0&&yr(x.d)===YEAR){const c=cat(x.cat);if(c)c.m[mon(x.d)].k=false}}
-function mvHtml(x){const c=cat(x.cat);return `<div class="qi"><time datetime="${x.d}">${dshort(x.d)}</time><span><span class="nm">${c?esc(full(c)):'Voce eliminata'}</span>${x.pm||x.t?`<span class="sub">${esc([x.pm,x.t].filter(Boolean).join(' · '))}</span>`:''}</span><b class="num">${eur(x.v,1)}</b><button type="button" class="del" data-del="${x.id}" aria-label="Elimina movimento">×</button></div>`}
+function mvHtml(x){const c=cat(x.cat);return `<div class="qi" data-mid="${x.id}" title="Doppio tocco per modificare"><time datetime="${x.d}">${dshort(x.d)}</time><span><span class="nm">${c?esc(full(c)):'Voce eliminata'}</span>${x.pm||x.t?`<span class="sub">${esc([x.pm,x.t].filter(Boolean).join(' · '))}</span>`:''}</span><b class="num">${eur(x.v,1)}</b><button type="button" class="del" data-del="${x.id}" aria-label="Elimina movimento">×</button></div>`}
 /* ---------- Mese ---------- */
 function monthsHtml(){return '<div class="months" id="months">'+MESI.map((n,m)=>{const s=stats(m);const cl=s.tot&&s.ok===s.tot?'all':(s.ok||s.pt)?'part':'';return `<button type="button" data-m="${m}" class="${cl}" aria-pressed="${m===ui.m}" aria-label="${n}">${n.slice(0,3)}<span></span></button>`}).join('')+'</div>'}
 const toolsHtml=(v,extra='')=>`<span class="tools">${extra}<button type="button" class="mini" data-all="${v}:1">Espandi tutto</button><button type="button" class="mini" data-all="${v}:0">Raggruppa tutto</button></span>`;
@@ -519,6 +520,16 @@ function openInv(id){const x=id?S.inv.find(i=>i.id===id):{tipo:'Titoli / azioni'
  <label class="fld">Note<textarea id="i-note" rows="2" placeholder="es. cedola semestrale, PAC 150 € al mese">${esc(x.t||'')}</textarea></label>
  <div class="acts${id?' three':''}">${id?'<button type="button" id="i-del" class="danger">Elimina</button>':''}<button type="button" id="f-x">Annulla</button><button type="submit" class="pri">Salva</button></div>`;
  $('scrim').classList.add('on');ivCalc();if(!id)setTimeout(()=>$('i-n').focus({preventScroll:true}),60)}
+function openMov(id){const x=S.mov.find(m=>m.id===id);if(!x)return;const c=cat(x.cat),g=c?c.g:S.groups[0][0];edit={mode:'mov',id,inc:x.v>0,del:false};
+ $('sheet').innerHTML=`<div class="grab"></div><h2>Modifica spesa</h2><div class="mo">${c?esc(full(c)):'Voce eliminata'} · ${dlong(x.d)}</div>
+ <div class="two"><label class="fld">Categoria<select id="mv-g">${S.groups.map(([k,n])=>`<option value="${k}" ${k===g?'selected':''}>${esc(n)}</option>`).join('')}</select></label><label class="fld">Tipologia spesa<select id="mv-c">${catOpts(g)}</select></label></div>
+ <div class="seg" id="f-t"><button type="button" data-t="0" aria-pressed="${!(x.v>0)}">Uscita</button><button type="button" data-t="1" aria-pressed="${x.v>0}">Entrata</button></div>
+ <div class="two"><label class="fld">Importo €<input id="mv-v" inputmode="decimal" value="${nf.format(Math.abs(x.v))}"></label><label class="fld">Data<input type="date" id="mv-d" value="${x.d}"></label></div>
+ <label class="fld">Pagamento<select id="mv-p"><option value="">—</option>${pmOpts(x.pm)}</select></label>
+ <label class="fld">Nota<input id="mv-n" value="${esc(x.t||'')}" placeholder="facoltativa"></label>
+ <div class="acts three"><button type="button" id="mv-del" class="danger">Elimina</button><button type="button" id="f-x">Annulla</button><button type="submit" class="pri">Salva</button></div>`;
+ if(c)$('mv-c').value=c.id;$('scrim').classList.add('on')}
+function dblMov(ev){const q=ev.target.closest('.qi[data-mid]');if(!q||ev.target.closest('[data-del]'))return false;const k='mov|'+q.dataset.mid,tm=Date.now();if(lastTap.k===k&&tm-lastTap.t<450){lastTap={k:'',t:0};openMov(q.dataset.mid)}else lastTap={k,t:tm};return true}
 /* ---------- Pannello voce ---------- */
 function parse(v){v=String(v).trim().replace(/\s|€|-/g,'');if(!v)return null;if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(v))v=v.replace(/\./g,'');const n=parseFloat(v);return isNaN(n)?null:Math.abs(n)}
 const subOpts=()=>subsOf(S.cats.filter(c=>c.g==='auto')).map(s=>`<option>${esc(s)}</option>`).join('');
@@ -551,6 +562,8 @@ function openVoce(id){const c=cat(id);edit={mode:'voce',id,inc:c.d>0,del:false};
  $('scrim').classList.add('on')}
 const close=()=>{$('scrim').classList.remove('on');edit=null};
 $('sheet').addEventListener('click',ev=>{
+ if(edit&&edit.mode!=='mov'&&dblMov(ev))return;
+ if(ev.target.id==='mv-del'){if(!edit.del){edit.del=true;ev.target.textContent='Conferma';return}snap('Spesa eliminata');unzero(edit.id);S.mov=S.mov.filter(x=>x.id!==edit.id);close();render();return}
  const t=ev.target.closest('[data-t]');if(t){edit.inc=t.dataset.t==='1';for(const b of $('f-t').children)b.setAttribute('aria-pressed',b===t)}
  if(ev.target.id==='f-x'){close();render();return}
  if(ev.target.id==='i-del'){if(!edit.del){edit.del=true;ev.target.textContent='Conferma';return}const x=S.inv.find(i=>i.id===edit.id);snap(`${x.n} eliminato`);S.inv=S.inv.filter(i=>i.id!==edit.id);close();render();return}
@@ -558,8 +571,9 @@ $('sheet').addEventListener('click',ev=>{
  if(ev.target.id==='m-add'){const v=parse($('m-v').value),d=$('m-d').value||dayIn(edit.m);if(v==null){$('m-v').focus();return}if(yr(d)!==YEAR||mon(d)!==edit.m){toast(`La data deve essere in ${MESI[edit.m]}`);return}snap('Spesa aggiunta');S.mov.push({id:nid(),cat:edit.id,d,v:v*(edit.inc?1:-1),t:v===0?'chiusa a zero':'',pm:$('m-p').value});if(v===0){cat(edit.id).m[edit.m].k=true;if($('f-k'))$('f-k').checked=true}reindex();save();$('mv').innerHTML=sheetMovs()}
  const dl=ev.target.closest('[data-del]');if(dl){snap('Spesa eliminata');unzero(dl.dataset.del);S.mov=S.mov.filter(x=>x.id!==dl.dataset.del);reindex();save();$('mv').innerHTML=sheetMovs();if($('f-k'))$('f-k').checked=cat(edit.id).m[edit.m].k}
 });
-$('sheet').addEventListener('change',ev=>{const i=ev.target;if(i.id==='f-g')$('f-sw').hidden=i.value!=='auto';if(i.id==='v-g'){$('v-sw').hidden=i.value!=='auto';$('v-nw').hidden=i.value!=='auto'||$('v-s').value!=='__new'}if(i.id==='v-s')$('v-nw').hidden=i.value!=='__new'});
+$('sheet').addEventListener('change',ev=>{const i=ev.target;if(i.id==='mv-g'){$('mv-c').innerHTML=catOpts(i.value);const c=cat($('mv-c').value);if(c)for(const b of $('f-t').children)b.setAttribute('aria-pressed',(b.dataset.t==='1')===(c.d>0));edit.inc=c?c.d>0:edit.inc}if(i.id==='f-g')$('f-sw').hidden=i.value!=='auto';if(i.id==='v-g'){$('v-sw').hidden=i.value!=='auto';$('v-nw').hidden=i.value!=='auto'||$('v-s').value!=='__new'}if(i.id==='v-s')$('v-nw').hidden=i.value!=='__new'});
 $('sheet').addEventListener('submit',ev=>{ev.preventDefault();if(!edit)return;
+ if(edit.mode==='mov'){const x=S.mov.find(m=>m.id===edit.id),v=parse($('mv-v').value),d=$('mv-d').value;if(v==null){$('mv-v').focus();return}if(!d){$('mv-d').focus();return}const nc=cat($('mv-c').value);snap(`Spesa spostata su ${full(nc)}`);unzero(x.id);Object.assign(x,{cat:nc.id,v:v*(edit.inc?1:-1),d,pm:$('mv-p').value,t:$('mv-n').value.trim()});if(v===0&&yr(d)===YEAR)nc.m[mon(d)].k=true;close();render();return}
  if(edit.mode==='inv'){const n=$('i-n').value.trim();if(!n){$('i-n').focus();return}snap(edit.id?`${n} aggiornato`:`${n} aggiunto`);let x=edit.id?S.inv.find(i=>i.id===edit.id):null;if(!x){x={id:'i'+Date.now().toString(36)};S.inv.push(x)}Object.assign(x,{n,tipo:$('i-t').value,ist:$('i-i').value.trim(),q:parse($('i-q').value),inv:parse($('i-a').value),d:$('i-d').value,val:parse($('i-v').value),vd:$('i-vd').value,sc:$('i-s').value,pv:parse($('i-pv').value),dv:$('i-dv').value||($('i-pv').value.trim()?TODAY:''),t:$('i-note').value.trim()});close();render();return}
  if(edit.mode==='grp'){const n=$('g-n').value.trim();if(!n){$('g-n').focus();return}snap(`Categoria ${n} creata`);const id='g'+Date.now().toString(36),gi=S.groups.findIndex(g=>g[0]==='gir');S.groups.splice(gi<0?S.groups.length:gi,0,[id,n]);const v=$('g-v').value.trim();if(v)S.cats.push({id:'n'+Date.now(),n:v,g:id,s:'',d:edit.inc?1:-1,m:MESI.map(()=>({p:null,k:false,t:''}))});ui.open.add('bud:'+id);close();render();const el=document.querySelector(`[data-g="${id}"]`);if(el)el.scrollIntoView({block:'start'});return}
  if(edit.mode==='voce'){const c=cat(edit.id),n=$('v-n').value.trim();if(!n){$('v-n').focus();return}const g=$('v-g').value;let s='';if(g==='auto'){s=$('v-s').value;if(s==='__new'){s=$('v-nv').value.trim();if(!s){$('v-nv').focus();return}}}
@@ -574,6 +588,7 @@ addEventListener('keydown',ev=>{if(ev.key==='Escape'&&edit){close();render()}});
 /* ---------- Eventi pagina ---------- */
 let lastTap={k:'',t:0};
 $('main').addEventListener('click',ev=>{
+ if(dblMov(ev))return;
  const bl=ev.target.closest('.mg label');if(bl){const bv=bl.closest('.bv'),inp=bl.querySelector('input'),m=inp?+inp.dataset.m:ui.m,k=bv.dataset.id+'|'+m,tm=Date.now();if(lastTap.k===k&&tm-lastTap.t<400){lastTap={k:'',t:0};if(inp)inp.blur();ui.m=m;openSheet(bv.dataset.id,m);return}lastTap={k,t:tm}}
  const all=ev.target.closest('[data-all]');if(all){const [v,o]=all.dataset.all.split(':');for(const g of S.groups){const k=v+':'+g[0];o==='1'?ui.open.add(k):ui.open.delete(k)}render();return}
  if(ev.target.id==='newg'||ev.target.id==='newg2'){openGroup();return}
@@ -631,7 +646,7 @@ $('sheet').addEventListener('click',async ev=>{const id=ev.target.id;
  if(id==='d-off'){dbx=null;dbxSave();close();status('Non collegato a Dropbox','');toast('Dropbox scollegato da questo browser')}
  if(id==='d-exp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pack()],{type:'application/json'}));a.download='conti correnti dati '+TODAY+'.json';document.body.appendChild(a);a.click();a.remove()}});
 $('sheet').addEventListener('change',async ev=>{if(ev.target.id!=='d-imp')return;const f=ev.target.files[0];if(!f)return;try{const txt=await f.text();snap('Dati importati');loadPacked(txt);close();render();yearOpts()}catch(e){hist.pop();toast('File non valido')}});
-const APPV='202612041344';let upShown=false;
+const APPV='202612041514';let upShown=false;
 async function checkUpdate(){if(upShown||location.protocol==='file:')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APPV){upShown=true;$('tmsg').textContent='Nuova versione dell\'app disponibile';$('undo').textContent='Aggiorna';$('undo').onclick=()=>location.reload();$('toast').classList.add('on');clearTimeout(tt)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();checkUpdate()}});checkUpdate();
 status(dbx&&dbx.rt?'Dropbox · lettura…':'Non collegato a Dropbox','');
