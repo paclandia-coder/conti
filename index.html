@@ -277,6 +277,8 @@ td.p{background:repeating-linear-gradient(135deg,var(--az) 0 6px,transparent 6px
 .gain b.pos{color:var(--good)}
 .gain b.neg{color:var(--over)}
 .gain small{display:block;color:var(--mute);font-size:13px}
+.sht{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sht .mini{flex:none}
 </style>
 </head>
 <body>
@@ -537,7 +539,7 @@ function sheetMovs(){const c=cat(edit.id),list=S.mov.filter(x=>x.cat===c.id&&yr(
 function openSheet(id,m,g){
  const c=id?cat(id):null,e=c?c.m[m]:{p:null,k:false,t:''};
  const gg=c?c.g:(g||'vita'),inc=c?(e.p!=null?e.p>0:c.d>0):gg==='ent';edit={id,m,inc};
- $('sheet').innerHTML=`<div class="grab"></div><h2>${c?esc(c.n):'Nuova voce'}</h2><div class="mo">${c&&c.s?esc(c.s)+' · ':''}${MESI[m]} ${YEAR}</div>
+ $('sheet').innerHTML=`<div class="grab"></div><div class="sht"><h2>${c?esc(c.n):'Nuova voce'}</h2>${c?'<button type="button" class="mini" id="f-voce">Modifica voce</button>':''}</div><div class="mo">${c&&c.s?esc(c.s)+' · ':''}${MESI[m]} ${YEAR}</div>
  ${c?'':`<label class="fld">Nome<input id="f-n" required placeholder="es. Palestra"></label><label class="fld">Categoria<select id="f-g">${S.groups.map(([k,n])=>`<option value="${k}" ${k===gg?'selected':''}>${esc(n)}</option>`).join('')}</select></label><label class="fld" id="f-sw" ${gg==='auto'?'':'hidden'}>Vettura<select id="f-s">${subOpts()}</select></label>`}
  <div class="seg" id="f-t"><button type="button" data-t="0" aria-pressed="${!inc}">Uscita</button><button type="button" data-t="1" aria-pressed="${inc}">Entrata</button></div>
  <label class="fld">Preventivo €<input id="f-p" inputmode="decimal" value="${fa(e.p)}" placeholder="0,00"></label>
@@ -553,7 +555,7 @@ function openGroup(){edit={mode:'grp',inc:false};
 function vehSel(cur){const o=subsOf(S.cats.filter(c=>c.g==='auto'));return o.map(s=>`<option ${s===cur?'selected':''}>${esc(s)}</option>`).join('')+'<option value="__new">+ Nuova vettura…</option>'}
 function openVoce(id){const c=cat(id);edit={mode:'voce',id,inc:c.d>0,del:false};const nm=S.mov.filter(x=>x.cat===id).length;
  $('sheet').innerHTML=`<div class="grab"></div><h2>${esc(c.n)}</h2><div class="mo">${esc(full(c))} · ${eur(ptot(c),1)} a budget${nm?` · ${nm} spese registrate`:''}</div>
- <label class="fld">Nome della voce<input id="v-n" value="${esc(c.n)}" required></label>
+ <p class="mute">Le modifiche valgono per tutti i mesi e gli anni. Eliminando la voce si cancellano anche le sue spese registrate.</p><label class="fld">Nome della voce<input id="v-n" value="${esc(c.n)}" required></label>
  <label class="fld">Categoria<select id="v-g">${S.groups.map(([k,n])=>`<option value="${k}" ${k===c.g?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
  <label class="fld" id="v-sw" ${c.g==='auto'?'':'hidden'}>Vettura<select id="v-s">${vehSel(c.s)}</select></label>
  <label class="fld" id="v-nw" hidden>Nome nuova vettura<input id="v-nv" placeholder="es. Panda"></label>
@@ -566,6 +568,7 @@ $('sheet').addEventListener('click',ev=>{
  if(ev.target.id==='mv-del'){if(!edit.del){edit.del=true;ev.target.textContent='Conferma';return}snap('Spesa eliminata');unzero(edit.id);S.mov=S.mov.filter(x=>x.id!==edit.id);close();render();return}
  const t=ev.target.closest('[data-t]');if(t){edit.inc=t.dataset.t==='1';for(const b of $('f-t').children)b.setAttribute('aria-pressed',b===t)}
  if(ev.target.id==='f-x'){close();render();return}
+ if(ev.target.id==='f-voce'){openVoce(edit.id);return}
  if(ev.target.id==='i-del'){if(!edit.del){edit.del=true;ev.target.textContent='Conferma';return}const x=S.inv.find(i=>i.id===edit.id);snap(`${x.n} eliminato`);S.inv=S.inv.filter(i=>i.id!==edit.id);close();render();return}
  if(ev.target.id==='v-del'){if(!edit.del){edit.del=true;ev.target.textContent='Conferma';return}const c=cat(edit.id);snap(`${c.n} eliminata`);S.cats=S.cats.filter(x=>x.id!==c.id);S.mov=S.mov.filter(x=>x.cat!==c.id);close();render();return}
  if(ev.target.id==='m-add'){const v=parse($('m-v').value),d=$('m-d').value||dayIn(edit.m);if(v==null){$('m-v').focus();return}if(yr(d)!==YEAR||mon(d)!==edit.m){toast(`La data deve essere in ${MESI[edit.m]}`);return}snap('Spesa aggiunta');S.mov.push({id:nid(),cat:edit.id,d,v:v*(edit.inc?1:-1),t:v===0?'chiusa a zero':'',pm:$('m-p').value});if(v===0){cat(edit.id).m[edit.m].k=true;if($('f-k'))$('f-k').checked=true}reindex();save();$('mv').innerHTML=sheetMovs()}
@@ -646,7 +649,7 @@ $('sheet').addEventListener('click',async ev=>{const id=ev.target.id;
  if(id==='d-off'){dbx=null;dbxSave();close();status('Non collegato a Dropbox','');toast('Dropbox scollegato da questo browser')}
  if(id==='d-exp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pack()],{type:'application/json'}));a.download='conti correnti dati '+TODAY+'.json';document.body.appendChild(a);a.click();a.remove()}});
 $('sheet').addEventListener('change',async ev=>{if(ev.target.id!=='d-imp')return;const f=ev.target.files[0];if(!f)return;try{const txt=await f.text();snap('Dati importati');loadPacked(txt);close();render();yearOpts()}catch(e){hist.pop();toast('File non valido')}});
-const APPV='202612041514';let upShown=false;
+const APPV='202612041521';let upShown=false;
 async function checkUpdate(){if(upShown||location.protocol==='file:')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APPV){upShown=true;$('tmsg').textContent='Nuova versione dell\'app disponibile';$('undo').textContent='Aggiorna';$('undo').onclick=()=>location.reload();$('toast').classList.add('on');clearTimeout(tt)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();checkUpdate()}});checkUpdate();
 status(dbx&&dbx.rt?'Dropbox · lettura…':'Non collegato a Dropbox','');
