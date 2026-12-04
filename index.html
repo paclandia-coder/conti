@@ -359,7 +359,7 @@ async function startAuth(){const a=new Uint8Array(48);crypto.getRandomValues(a);
  return `https://www.dropbox.com/oauth2/authorize?client_id=${DBX.key}&response_type=code&token_access_type=offline&code_challenge=${ch}&code_challenge_method=${meth}`}
 async function finishAuth(code){const r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',body:new URLSearchParams({code:code.trim(),grant_type:'authorization_code',code_verifier:pkce,client_id:DBX.key})});if(!r.ok)throw new Error('code');const j=await r.json();dbx={rt:j.refresh_token,at:j.access_token,exp:Date.now()+j.expires_in*1000,rev:null};dbxSave()}
 const snap=msg=>{hist.push(ser());if(hist.length>40)hist.shift();toast(msg)};
-let tt;function toast(msg){$('tmsg').textContent=msg;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),4500)}
+let tt;function toast(msg){$('undo').textContent='Annulla';$('undo').onclick=null;$('tmsg').textContent=msg;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),4500)}
 function reindex(){IDX={};for(const x of S.mov){if(yr(x.d)!==YEAR)continue;const k=x.cat+'|'+mon(x.d);const o=IDX[k]||(IDX[k]={sum:0,n:0});o.sum+=x.v;o.n++}}
 const cons=(c,m)=>{const o=IDX[c.id+'|'+m];return o?Math.round(o.sum*100)/100:null};
 const nmov=(c,m)=>IDX[c.id+'|'+m]?.n||0;
@@ -621,7 +621,7 @@ function openData(){edit={mode:'data'};const on=dbx&&dbx.rt;
  ${on?`<p class="mute">Collegato alla cartella dell'app <b>Applicazioni › gestione conto corrente</b>. Ogni conferma viene salvata nel file “conti correnti dati.json”; quando riapri l'app, o torni su questa scheda, i dati vengono riletti da Dropbox, così PC e iPhone restano allineati.</p><div class="dact"><button type="button" id="d-sync">Rileggi adesso da Dropbox</button><button type="button" id="d-off" class="danger">Scollega Dropbox da questo browser</button></div>`
  :`<p class="mute">Collega Dropbox una volta per ogni browser che usi (PC, iPhone…). I dati finiscono nella cartella dell'app <b>gestione conto corrente</b>.</p><div class="dact"><button type="button" id="d-go">1 · Apri Dropbox e consenti l'accesso</button></div><div id="d-step2" hidden><label class="fld">2 · Incolla qui il codice che ti mostra Dropbox<input id="d-code" autocomplete="off" autocapitalize="off" spellcheck="false"></label><div class="dact" style="margin-top:8px"><button type="button" id="d-ok">Collega</button></div></div><p class="mute">Se nella cartella c'è già il file dati, l'app carica quello; altrimenti lo crea con i dati di questo browser.</p>`}
  <div class="dact"><button type="button" id="d-exp">Esporta una copia dei dati</button><label class="btn">Importa dati da file<input type="file" id="d-imp" accept=".json,application/json"></label></div>
- <div class="acts"><span></span><button type="button" id="f-x">Chiudi</button></div>`;
+ <p class="mute">Versione app ${APPV.replace(/(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)/,'$3/$2/$1 $4:$5')}</p><div class="acts"><span></span><button type="button" id="f-x">Chiudi</button></div>`;
  $('scrim').classList.add('on')}
 $('sync').addEventListener('click',()=>openData());
 $('sheet').addEventListener('click',async ev=>{const id=ev.target.id;
@@ -631,7 +631,9 @@ $('sheet').addEventListener('click',async ev=>{const id=ev.target.id;
  if(id==='d-off'){dbx=null;dbxSave();close();status('Non collegato a Dropbox','');toast('Dropbox scollegato da questo browser')}
  if(id==='d-exp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pack()],{type:'application/json'}));a.download='conti correnti dati '+TODAY+'.json';document.body.appendChild(a);a.click();a.remove()}});
 $('sheet').addEventListener('change',async ev=>{if(ev.target.id!=='d-imp')return;const f=ev.target.files[0];if(!f)return;try{const txt=await f.text();snap('Dati importati');loadPacked(txt);close();render();yearOpts()}catch(e){hist.pop();toast('File non valido')}});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pull()});
+const APPV='202612041344';let upShown=false;
+async function checkUpdate(){if(upShown||location.protocol==='file:')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APPV){upShown=true;$('tmsg').textContent='Nuova versione dell\'app disponibile';$('undo').textContent='Aggiorna';$('undo').onclick=()=>location.reload();$('toast').classList.add('on');clearTimeout(tt)}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();checkUpdate()}});checkUpdate();
 status(dbx&&dbx.rt?'Dropbox · lettura…':'Non collegato a Dropbox','');
 render();
 if(dbx&&dbx.rt)pull(true);
