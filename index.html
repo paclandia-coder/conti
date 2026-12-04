@@ -386,6 +386,7 @@ function qside(){
  const rec=S.mov.filter(x=>!x.x).sort((a,b)=>b.d.localeCompare(a.d)||b.id.localeCompare(a.id)).slice(0,8);
  $('ql').innerHTML='<h3>Ultime spese registrate</h3>'+(rec.length?rec.map(mvHtml).join(''):'<p class="mute">Le spese che registri compariranno qui. Prova con un pieno di benzina.</p>');
 }
+function unzero(id){const x=S.mov.find(m=>m.id===id);if(x&&x.v===0&&yr(x.d)===YEAR){const c=cat(x.cat);if(c)c.m[mon(x.d)].k=false}}
 function mvHtml(x){const c=cat(x.cat);return `<div class="qi"><time datetime="${x.d}">${dshort(x.d)}</time><span><span class="nm">${c?esc(full(c)):'Voce eliminata'}</span>${x.pm||x.t?`<span class="sub">${esc([x.pm,x.t].filter(Boolean).join(' · '))}</span>`:''}</span><b class="num">${eur(x.v,1)}</b><button type="button" class="del" data-del="${x.id}" aria-label="Elimina movimento">×</button></div>`}
 /* ---------- Mese ---------- */
 function monthsHtml(){return '<div class="months" id="months">'+MESI.map((n,m)=>{const s=stats(m);const cl=s.tot&&s.ok===s.tot?'all':(s.ok||s.pt)?'part':'';return `<button type="button" data-m="${m}" class="${cl}" aria-pressed="${m===ui.m}" aria-label="${n}">${n.slice(0,3)}<span></span></button>`}).join('')+'</div>'}
@@ -520,8 +521,8 @@ $('sheet').addEventListener('click',ev=>{
  if(ev.target.id==='f-x'){close();render();return}
  if(ev.target.id==='i-del'){if(!edit.del){edit.del=true;ev.target.textContent='Conferma';return}const x=S.inv.find(i=>i.id===edit.id);snap(`${x.n} eliminato`);S.inv=S.inv.filter(i=>i.id!==edit.id);close();render();return}
  if(ev.target.id==='v-del'){if(!edit.del){edit.del=true;ev.target.textContent='Conferma';return}const c=cat(edit.id);snap(`${c.n} eliminata`);S.cats=S.cats.filter(x=>x.id!==c.id);S.mov=S.mov.filter(x=>x.cat!==c.id);close();render();return}
- if(ev.target.id==='m-add'){const v=parse($('m-v').value),d=$('m-d').value||dayIn(edit.m);if(!v){$('m-v').focus();return}if(yr(d)!==YEAR||mon(d)!==edit.m){toast(`La data deve essere in ${MESI[edit.m]}`);return}snap('Spesa aggiunta');S.mov.push({id:nid(),cat:edit.id,d,v:v*(edit.inc?1:-1),t:'',pm:$('m-p').value});reindex();save();$('mv').innerHTML=sheetMovs()}
- const dl=ev.target.closest('[data-del]');if(dl){snap('Spesa eliminata');S.mov=S.mov.filter(x=>x.id!==dl.dataset.del);reindex();save();$('mv').innerHTML=sheetMovs()}
+ if(ev.target.id==='m-add'){const v=parse($('m-v').value),d=$('m-d').value||dayIn(edit.m);if(v==null){$('m-v').focus();return}if(yr(d)!==YEAR||mon(d)!==edit.m){toast(`La data deve essere in ${MESI[edit.m]}`);return}snap('Spesa aggiunta');S.mov.push({id:nid(),cat:edit.id,d,v:v*(edit.inc?1:-1),t:v===0?'chiusa a zero':'',pm:$('m-p').value});if(v===0){cat(edit.id).m[edit.m].k=true;if($('f-k'))$('f-k').checked=true}reindex();save();$('mv').innerHTML=sheetMovs()}
+ const dl=ev.target.closest('[data-del]');if(dl){snap('Spesa eliminata');unzero(dl.dataset.del);S.mov=S.mov.filter(x=>x.id!==dl.dataset.del);reindex();save();$('mv').innerHTML=sheetMovs();if($('f-k'))$('f-k').checked=cat(edit.id).m[edit.m].k}
 });
 $('sheet').addEventListener('change',ev=>{const i=ev.target;if(i.id==='f-g')$('f-sw').hidden=i.value!=='auto';if(i.id==='v-g'){$('v-sw').hidden=i.value!=='auto';$('v-nw').hidden=i.value!=='auto'||$('v-s').value!=='__new'}if(i.id==='v-s')$('v-nw').hidden=i.value!=='__new'});
 $('sheet').addEventListener('submit',ev=>{ev.preventDefault();if(!edit)return;
@@ -548,7 +549,7 @@ $('main').addEventListener('click',ev=>{
  const gh=ev.target.closest('.gh');if(gh){const k=gh.dataset.key,op=!ui.open.has(k);op?ui.open.add(k):ui.open.delete(k);gh.setAttribute('aria-expanded',op);return}
  const ch=ev.target.closest('[data-chip]');if(ch){const c=cat(ch.dataset.chip);ui.q.g=c.g;ui.q.c=c.id;ui.q.inc=c.d>0;renderSpesa();$('q-v').focus();return}
  const qt=ev.target.closest('#q-t [data-t]');if(qt){ui.q.inc=qt.dataset.t==='1';for(const b of $('q-t').children)b.setAttribute('aria-pressed',b===qt);return}
- const dl=ev.target.closest('[data-del]');if(dl){snap('Spesa eliminata');S.mov=S.mov.filter(x=>x.id!==dl.dataset.del);render();return}
+ const dl=ev.target.closest('[data-del]');if(dl){snap('Spesa eliminata');unzero(dl.dataset.del);S.mov=S.mov.filter(x=>x.id!==dl.dataset.del);render();return}
  const mb=ev.target.closest('.months button');if(mb){ui.m=+mb.dataset.m;render();return}
  if(ev.target.id==='addv'){openSheet(null,ui.m);return}
  const ag=ev.target.closest('[data-addg]');if(ag){openSheet(null,0,ag.dataset.addg);return}
@@ -569,9 +570,9 @@ $('main').addEventListener('change',ev=>{const i=ev.target;
  if(i.id==='q-d'){if(i.value&&yr(i.value)===YEAR){ui.q.d=i.value;qside()}else{i.value=ui.q.d;toast(`Per ora solo date del ${YEAR}`)}return}
  if(!i.matches('.mg input'))return;const c=cat(i.dataset.id),e=c.m[+i.dataset.m],v=parse(i.value);const sg=e.p!=null?Math.sign(e.p)||c.d:c.d;e.p=v==null?null:v*sg;i.value=fa(e.p);budTotals(c)});
 $('main').addEventListener('submit',ev=>{if(ev.target.id!=='q')return;ev.preventDefault();
- const v=parse($('q-v').value);if(!v){$('q-v').focus();toast('Scrivi un importo');return}
+ const v=parse($('q-v').value);if(v==null){$('q-v').focus();toast('Scrivi un importo (anche 0 per chiudere la partita)');return}
  const c=cat(ui.q.c),d=ui.q.d,val=v*(ui.q.inc?1:-1);
- snap(`Registrato: ${full(c)} ${eur(val,1)}`);S.mov.push({id:nid(),cat:c.id,d,v:val,t:$('q-n').value.trim(),pm:$('q-p').value});
+ snap(`Registrato: ${full(c)} ${eur(val,1)}`);S.mov.push({id:nid(),cat:c.id,d,v:val,t:$('q-n').value.trim()||(v===0?'chiusa a zero':''),pm:$('q-p').value});if(v===0)c.m[mon(d)].k=true;
  reindex();save();$('q-v').value='';$('q-n').value='';$('chips').innerHTML=topChips().map(x=>`<button type="button" data-chip="${x.id}">${esc(full(x))}</button>`).join('');qside();$('q-v').blur()});
 $('undo').addEventListener('click',()=>{const h=hist.pop();if(h){S=JSON.parse(h);hydrate();if(edit&&$('mv')){reindex();$('mv').innerHTML=sheetMovs()}else render()}$('toast').classList.remove('on')});
 $('tabs').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;ui.v=b.dataset.v;render();scrollTo(0,0)});
