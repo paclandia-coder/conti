@@ -597,6 +597,7 @@ $('sheet').addEventListener('submit',ev=>{ev.preventDefault();if(!edit)return;
   if(ex){if(!edit.merge){edit.merge=ex.id;$('v-msg').hidden=false;$('v-msg').textContent=`Esiste già “${full(ex)}”. Premi di nuovo per unire le due voci: spese, preventivi e note di tutti i mesi finiscono in “${full(ex)}”.`;ev.submitter&&(ev.submitter.textContent='Unisci le voci');return}
    snap(`${c.n} unita a ${full(ex)}`);mergeInto(c,ex);ui.open.add('mese:'+g);ui.open.add('bud:'+g);close();render();return}
   snap(`${n} aggiornata`);const d=edit.inc?1:-1;if(d!==c.d){for(const e of c.m)if(e.p!=null)e.p=-e.p;c.d=d}c.n=n;if(c.g!==g){ui.open.add('bud:'+g)}c.g=g;c.s=s;close();render();return}
+ if(edit.id&&$('m-v')&&$('m-v').value.trim()){const n0=S.mov.length;$('m-add').click();if(S.mov.length===n0)return}
  const sg=edit.inc?1:-1,p=parse($('f-p').value);let c=edit.id?cat(edit.id):null;
  if(!c&&$('f-c').value!=='__new'){const ex=cat($('f-c').value),m0=edit.m,e0=ex.m[m0];if(p!=null)e0.p=p*sg;const nt=$('f-note').value.trim();if(nt)e0.t=nt;if($('f-r').checked)for(let j=m0+1;j<12;j++)ex.m[j].p=e0.p;e0.sh=true;snap(`${full(ex)}: aperta per ${MESI[m0]}`);ui.open.add('mese:'+ex.g);close();render();openSheet(ex.id,m0);return}
  if(!c){const n=$('f-n').value.trim();if(!n){$('f-n').focus();return}{const g0=$('f-g').value,s0=g0==='auto'?$('f-s').value:'',ex=S.cats.find(x=>x.g===g0&&(x.s||'')===s0&&x.n.trim().toLowerCase()===n.toLowerCase());if(ex){const m0=edit.m;ex.m[m0].sh=true;ui.open.add('mese:'+g0);close();render();openSheet(ex.id,m0);toast(`“${full(ex)}” esiste già: ti ho aperto quella`);return}}snap('Voce aggiunta');const g=$('f-g').value;c={id:'n'+Date.now(),n,g,s:g==='auto'?$('f-s').value:'',d:sg,m:MESI.map(()=>({p:null,k:false,t:''}))};c.m[edit.m].sh=true;S.cats.push(c);ui.open.add('mese:'+g);ui.open.add('bud:'+g);ui.newId=c.id}else snap('Voce aggiornata');
@@ -670,7 +671,7 @@ $('sheet').addEventListener('click',async ev=>{const id=ev.target.id;
  if(id==='d-off'){dbx=null;dbxSave();close();status('Non collegato a Dropbox','');toast('Dropbox scollegato da questo browser')}
  if(id==='d-exp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pack()],{type:'application/json'}));a.download='conti correnti dati '+TODAY+'.json';document.body.appendChild(a);a.click();a.remove()}});
 $('sheet').addEventListener('change',async ev=>{if(ev.target.id!=='d-imp')return;const f=ev.target.files[0];if(!f)return;try{const txt=await f.text();snap('Dati importati');loadPacked(txt);close();render();yearOpts()}catch(e){hist.pop();toast('File non valido')}});
-const APPV='202612051346';let upShown=false;
+const APPV='202612051452';let upShown=false;
 async function checkUpdate(){if(upShown||location.protocol==='file:')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APPV){upShown=true;$('tmsg').textContent='Nuova versione dell\'app disponibile';$('undo').textContent='Aggiorna';$('undo').onclick=()=>location.reload();$('toast').classList.add('on');clearTimeout(tt)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();checkUpdate()}});checkUpdate();
 status(dbx&&dbx.rt?'Dropbox · lettura…':'Non collegato a Dropbox','');
