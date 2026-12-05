@@ -287,6 +287,8 @@ body.dragon{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .gfoot{display:grid;grid-template-columns:minmax(0,1fr) auto;border-top:1px solid var(--line)}
 .gfoot .gadd{border-top:0}
 .gfoot .ged{padding:0 16px;color:var(--mute);border-left:1px solid var(--line)}
+.ivacct{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:6px}
+.ivacct small{font-size:13px;color:var(--mute);font-weight:500}
 .sht{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .sht .mini{flex:none}
 </style>
@@ -514,6 +516,7 @@ const TIPI=['Titoli / azioni','ETF','Fondo','PAC','Obbligazioni / BTP','Polizza'
 const pd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const daysTo=s=>Math.round((pd(s)-pd(TODAY))/864e5);
 const dlong=s=>`${+s.slice(8,10)} ${MESI[mon(s)].slice(0,3)} ${s.slice(0,4)}`;
+const nfx=v=>Math.abs(Math.round(v*100)/100-v)<1e-9?nf.format(v):String(Math.abs(v)).replace('.',',');
 const ivTot=(x,p)=>p==null?null:p*(x.q||1);
 const ivCost=x=>ivTot(x,x.inv)??0;
 const ivGain=x=>x.pv!=null?ivTot(x,x.pv)-ivCost(x):null;
@@ -522,15 +525,30 @@ function ivRow(x){const sold=x.pv!=null,c=ivCost(x),dd=x.sc&&!sold?daysTo(x.sc):
  if(sold){const g=ivGain(x);res=`<span class="lab2">Guadagno${x.dv?' · venduto il '+dshort(x.dv):''}</span><b class="num ${g<0?'neg':'pos'}">${eur(g,1)}</b><small>${pct(g,c)}</small>`}
  else if(x.val!=null){const v=ivTot(x,x.val),g=v-c;res=`<span class="lab2">Valore${x.vd?' al '+dshort(x.vd):''}</span><b class="num">${eur(v)}</b><small class="${g<0?'neg':'pos'}">${eur(g,1)} · ${pct(g,c)}</small>`}
  else res='<span class="lab2">Valore</span><b>—</b>';
- return `<div class="ivr${sold?' sold':''}" data-inv="${x.id}" tabindex="0" role="button" aria-label="${esc(x.n)}: doppio tocco per modificare"><div class="ivc1"><b>${esc(x.n)}</b><span class="sub">${esc([x.tipo,x.ist].filter(Boolean).join(' · '))}</span></div><div><span class="lab2">Carico${x.q?` · ${String(x.q).replace('.',',')} × ${nf.format(x.inv||0)}`:''}</span><b class="num">${eur(c)}</b>${x.d?`<small>dal ${dlong(x.d)}</small>`:''}</div><div><span class="lab2">Scadenza</span><b class="${dd!=null&&dd>=0&&dd<=90?'soon':''}">${x.sc?dlong(x.sc):'—'}</b>${dd!=null?`<small>${dd>=0?`tra ${dd} giorni`:'scaduto'}</small>`:''}</div><div class="ivres">${res}</div></div>`}
+ return `<div class="ivr${sold?' sold':''}" data-inv="${x.id}" tabindex="0" role="button" aria-label="${esc(x.n)}: doppio tocco per modificare"><div class="ivc1"><b>${esc(x.n)}</b><span class="sub">${esc([x.tipo,x.ist].filter(Boolean).join(' · '))}</span></div><div><span class="lab2">Carico${x.q?` · ${String(x.q).replace('.',',')} × ${nfx(x.inv||0)}`:''}</span><b class="num">${eur(c)}</b>${x.d?`<small>dal ${dlong(x.d)}</small>`:''}</div><div><span class="lab2">Scadenza</span><b class="${dd!=null&&dd>=0&&dd<=90?'soon':''}">${x.sc?dlong(x.sc):'—'}</b>${dd!=null?`<small>${dd>=0?`tra ${dd} giorni`:'scaduto'}</small>`:''}</div><div class="ivres">${res}</div></div>`}
+/* investimenti in comune ai conti: file separato su Dropbox */
+const INVP='/conti investimenti dati.json',INVK='conti-inv-v1';
+let INV={list:[],rev:null,last:null},iwt=null,ibusy=false;try{const o=JSON.parse(localStorage.getItem(INVK));if(o&&Array.isArray(o.list))INV=o}catch(e){}
+if(!INV.list.length&&!INV.rev&&ACCT==='paolo'&&S.inv&&S.inv.length)INV.list=S.inv.map(x=>Object.assign({acct:'paolo'},x));
+const invLocal=()=>{try{localStorage.setItem(INVK,JSON.stringify(INV))}catch(e){}};
+const invPack=()=>JSON.stringify({app:'conti-correnti',v:1,salvato:new Date().toISOString(),inv:INV.list},null,1);
+async function invDown(at){const r=await fetch('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{Authorization:'Bearer '+at,'Dropbox-API-Arg':JSON.stringify({path:INVP})}});if(r.status===409)return null;if(!r.ok)throw new Error('inv '+r.status);const txt=await r.text();let rev=null;try{rev=JSON.parse(r.headers.get('Dropbox-API-Result')).rev}catch(e){}if(!rev){const m=await api(at,'files/get_metadata',{path:INVP});if(m.ok)rev=(await m.json()).rev}return{list:(JSON.parse(txt).inv)||[],rev}}
+async function invPull(){if(!dbx||!dbx.rt||ibusy||iwt)return;ibusy=true;try{const at=await token();const f=await invDown(at);if(!f){ibusy=false;if(INV.list.length)invPush();return}if(f.rev!==INV.rev){INV.list=f.list;INV.rev=f.rev;INV.last=JSON.stringify(f.list);invLocal();if(ui.v==='inv'&&!edit)render()}}catch(e){}ibusy=false}
+async function invPush(){if(!dbx||!dbx.rt)return;ibusy=true;try{const at=await token();const sent=JSON.stringify(INV.list);const mode=INV.rev?{'.tag':'update',update:INV.rev}:{'.tag':'add'};
+ const r=await fetch('https://content.dropboxapi.com/2/files/upload',{method:'POST',headers:{Authorization:'Bearer '+at,'Content-Type':'application/octet-stream','Dropbox-API-Arg':JSON.stringify({path:INVP,mode,autorename:false,mute:true})},body:invPack()});
+ if(r.status===409){const f=await invDown(at);if(f){INV.list=m3(INV.last?JSON.parse(INV.last):f.list,JSON.parse(sent),f.list,x=>x.id);INV.rev=f.rev;INV.last=JSON.stringify(f.list);invLocal();ibusy=false;if(ui.v==='inv'&&!edit)render();return invPush()}}
+ else if(r.ok){INV.rev=(await r.json()).rev;INV.last=sent;invLocal()}}catch(e){}ibusy=false}
+function invChanged(msg){invLocal();toast(msg);clearTimeout(iwt);iwt=setTimeout(()=>{iwt=null;invPush()},700)}
+const acctName=a=>ACCTS[a]?ACCTS[a].n:'Senza conto';
 function renderInv(){
- const act=S.inv.filter(x=>x.pv==null).sort((a,b)=>(a.sc||'9999').localeCompare(b.sc||'9999')),sold=S.inv.filter(x=>x.pv!=null).sort((a,b)=>(b.dv||'').localeCompare(a.dv||''));
+ const ALL=INV.list,act=ALL.filter(x=>x.pv==null).sort((a,b)=>(a.sc||'9999').localeCompare(b.sc||'9999')),sold=ALL.filter(x=>x.pv!=null).sort((a,b)=>(b.dv||'').localeCompare(a.dv||''));
  const ti=act.reduce((a,x)=>a+ivCost(x),0),tv=act.reduce((a,x)=>a+(x.val!=null?ivTot(x,x.val):ivCost(x)),0),gr=sold.reduce((a,x)=>a+ivGain(x),0),nx=act.find(x=>x.sc&&daysTo(x.sc)>=0);
  const ic=S.cats.find(c=>c.g==='gir'&&/invest/i.test(c.n)),mv=ic?S.mov.filter(x=>x.cat===ic.id&&yr(x.d)===YEAR).sort((a,b)=>a.d.localeCompare(b.d)):[];
- let h=`<h1>Investimenti</h1><p class="lead">Promemoria dei tuoi investimenti: non entrano nel saldo del conto. <b>Doppio tocco</b> su una riga per modificarla o registrare la vendita.</p>
+ let h=`<h1>Investimenti</h1><p class="lead">Promemoria degli investimenti di tutti i conti, divisi per conto corrente: non entrano nel saldo. <b>Doppio tocco</b> su una riga per modificarla o registrare la vendita.</p>
  <div class="bsum"><div><span>Investito (in corso)</span><b class="num">${eur(ti)}</b></div><div><span>Valore attuale</span><b class="num">${eur(tv)}</b><small>${eur(tv-ti,1)}${ti?' · '+pct(tv-ti,ti):''}</small></div><div><span>Guadagno realizzato</span><b class="num">${eur(gr,1)}</b><small>${sold.length} ${sold.length===1?'vendita':'vendite'}</small></div><div><span>Prossima scadenza</span><b>${nx?dlong(nx.sc):'—'}</b>${nx?`<small>${esc(nx.n)}</small>`:''}</div></div>`;
- h+=`<h3 class="ivt">In corso</h3><div class="ivl">${act.length?act.map(ivRow).join(''):'<p class="mute">Nessun investimento in corso.</p>'}</div>`;
- if(sold.length)h+=`<h3 class="ivt">Venduti</h3><div class="ivl">${sold.map(ivRow).join('')}</div>`;
+ const keys=[...Object.keys(ACCTS),'']; for(const k of keys){const a=act.filter(x=>(ACCTS[x.acct]?x.acct:'')===k),s=sold.filter(x=>(ACCTS[x.acct]?x.acct:'')===k);if(!a.length&&!s.length&&!ACCTS[k])continue;const ci=a.reduce((z,x)=>z+ivCost(x),0),cv=a.reduce((z,x)=>z+(x.val!=null?ivTot(x,x.val):ivCost(x)),0);
+  h+=`<h3 class="ivt ivacct"><span>${esc(acctName(k))}</span><small class="num">investito ${eur(ci)} · valore ${eur(cv)}</small></h3><div class="ivl">${a.length?a.map(ivRow).join(''):'<p class="mute">Nessun investimento in corso.</p>'}</div>`;
+  if(s.length)h+=`<h3 class="ivt" style="margin-top:12px;font-size:14px;color:var(--mute)">Venduti · ${esc(acctName(k))}</h3><div class="ivl">${s.map(ivRow).join('')}</div>`}
  h+=`<button type="button" class="add" id="newi">+ Nuovo investimento</button>`;
  if(mv.length)h+=`<h3 class="ivt">Movimenti sul conto · voce “${esc(ic.n)}” ${YEAR}</h3><div class="mvl">${mv.map(mvHtml).join('')}</div><p class="note">Sono le uscite e i rientri registrati sul conto: usali come riferimento per le righe qui sopra.</p>`;
  $('main').innerHTML=h;
@@ -539,9 +557,10 @@ function ivCalc(){if(!$('i-gain'))return;const x={q:parse($('i-q').value),inv:pa
  let h;if(x.pv!=null){const g=ivTot(x,x.pv)-c;h=`Guadagno <b class="num ${g<0?'neg':'pos'}">${eur(g,1)}</b> ${pct(g,c)}<small>ricavo ${eur(ivTot(x,x.pv))} − carico ${eur(c)}</small>`}
  else if(x.val!=null){const g=ivTot(x,x.val)-c;h=`Non ancora venduto · plus/minus attuale <b class="num ${g<0?'neg':'pos'}">${eur(g,1)}</b> ${pct(g,c)}`}
  else h='Inserisci il prezzo di vendita per calcolare il guadagno.';$('i-gain').innerHTML=h}
-function openInv(id){const x=id?S.inv.find(i=>i.id===id):{tipo:'Titoli / azioni'};edit={mode:'inv',id,del:false};const n2=v=>v==null?'':nf.format(v);
+function openInv(id){const x=id?INV.list.find(i=>i.id===id):{tipo:'Titoli / azioni',acct:ui.acct};edit={mode:'inv',id,del:false};const n2=v=>v==null?'':nfx(v);
  $('sheet').innerHTML=`<div class="grab"></div><h2>${id?esc(x.n):'Nuovo investimento'}</h2>
  <label class="fld">Nome<input id="i-n" value="${esc(x.n||'')}" required placeholder="es. BTP Valore 2030"></label>
+ <label class="fld">Conto corrente<select id="i-ac">${Object.entries(ACCTS).map(([k,o])=>`<option value="${k}" ${k===x.acct?'selected':''}>${esc(o.n)}</option>`).join('')}<option value="" ${ACCTS[x.acct]?'':'selected'}>Senza conto</option></select></label>
  <div class="two"><label class="fld">Tipologia<select id="i-t">${TIPI.map(o=>`<option ${o===x.tipo?'selected':''}>${o}</option>`).join('')}</select></label><label class="fld">Istituto<input id="i-i" value="${esc(x.ist||'')}" placeholder="banca, broker"></label></div>
  <div class="two"><label class="fld">Quantità (facoltativa)<input id="i-q" inputmode="decimal" value="${x.q!=null?String(x.q).replace('.',','):''}" placeholder="es. 100 quote"></label><label class="fld">Prezzo di carico €<input id="i-a" inputmode="decimal" value="${n2(x.inv)}" placeholder="0,00"></label></div>
  <p class="mute" style="margin-top:-6px">Con la quantità i prezzi sono per singola quota, senza sono importi totali.</p>
@@ -605,7 +624,7 @@ $('sheet').addEventListener('click',ev=>{
  const t=ev.target.closest('[data-t]');if(t){edit.inc=t.dataset.t==='1';for(const b of $('f-t').children)b.setAttribute('aria-pressed',b===t);updFee('m')}
  if(ev.target.id==='f-x'){const b=edit&&edit.back;close();render();if(b)openSheet(b.id,b.m);return}
  if(ev.target.id==='f-voce'){openVoce(edit.id);return}
- if(ev.target.id==='i-del'){if(!edit.del){edit.del=true;ev.target.textContent='Conferma';return}const x=S.inv.find(i=>i.id===edit.id);snap(`${x.n} eliminato`);S.inv=S.inv.filter(i=>i.id!==edit.id);close();render();return}
+ if(ev.target.id==='i-del'){if(!edit.del){edit.del=true;ev.target.textContent='Conferma';return}const x=INV.list.find(i=>i.id===edit.id);INV.list=INV.list.filter(i=>i.id!==edit.id);invChanged(`${x.n} eliminato`);close();render();return}
  if(ev.target.id==='ge-del'){const nv=S.cats.filter(c=>c.g===edit.g).length;if(nv){toast(`Prima sposta o elimina le ${nv} voci della categoria`);return}if(!edit.del){edit.del=true;ev.target.textContent='Conferma';return}const gr=S.groups.find(x=>x[0]===edit.g);snap(`Categoria ${gr[1]} eliminata`);S.groups=S.groups.filter(x=>x[0]!==edit.g);close();render();return}
  if(ev.target.id==='v-del'){if(!edit.del){edit.del=true;ev.target.textContent='Conferma';return}const c=cat(edit.id);snap(`${c.n} eliminata`);S.cats=S.cats.filter(x=>x.id!==c.id);S.mov=S.mov.filter(x=>x.cat!==c.id);close();render();return}
  if(ev.target.id==='m-add'){try{const v=parse($('m-v').value),d=$('m-d').value||dayIn(edit.m);if(v==null){$('m-v').focus();return}if(yr(d)!==YEAR||mon(d)!==edit.m){toast(`La data deve essere in ${MESI[edit.m]}`);return}snap('Spesa aggiunta');const nx={id:nid(),cat:edit.id,d,v:v*(edit.inc?1:-1),t:$('m-n').value.trim()||(v===0?'chiusa a zero':''),pm:$('m-p').value};S.mov.push(nx);addFee(nx,'m');if(v===0){cat(edit.id).m[edit.m].k=true;if($('f-k'))$('f-k').checked=true}reindex();save();$('mv').innerHTML=sheetMovs()}catch(e){toast('Errore: '+e.message)}}
@@ -615,7 +634,7 @@ $('sheet').addEventListener('change',ev=>{const i=ev.target;if(edit&&edit.merge&
 $('sheet').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.closest('.mvadd')){ev.preventDefault();$('m-add').click()}});
 $('sheet').addEventListener('submit',ev=>{ev.preventDefault();if(!edit)return;
  if(edit.mode==='mov'){const x=S.mov.find(m=>m.id===edit.id),v=parse($('mv-v').value),d=$('mv-d').value;if(v==null){$('mv-v').focus();return}if(!d){$('mv-d').focus();return}const nc=cat($('mv-c').value);snap(`Spesa spostata su ${full(nc)}`);unzero(x.id);Object.assign(x,{cat:nc.id,v:v*(edit.inc?1:-1),d,pm:$('mv-p').value,t:$('mv-n').value.trim()});if(v===0&&yr(d)===YEAR)nc.m[mon(d)].k=true;const b=edit.back;close();render();if(b)openSheet(b.id,b.m);return}
- if(edit.mode==='inv'){const n=$('i-n').value.trim();if(!n){$('i-n').focus();return}snap(edit.id?`${n} aggiornato`:`${n} aggiunto`);let x=edit.id?S.inv.find(i=>i.id===edit.id):null;if(!x){x={id:'i'+Date.now().toString(36)};S.inv.push(x)}Object.assign(x,{n,tipo:$('i-t').value,ist:$('i-i').value.trim(),q:parse($('i-q').value),inv:parse($('i-a').value),d:$('i-d').value,val:parse($('i-v').value),vd:$('i-vd').value,sc:$('i-s').value,pv:parse($('i-pv').value),dv:$('i-dv').value||($('i-pv').value.trim()?TODAY:''),t:$('i-note').value.trim()});close();render();return}
+ if(edit.mode==='inv'){const n=$('i-n').value.trim();if(!n){$('i-n').focus();return}let x=edit.id?INV.list.find(i=>i.id===edit.id):null;if(!x){x={id:'i'+Date.now().toString(36)};INV.list.push(x)}Object.assign(x,{acct:$('i-ac').value,n,tipo:$('i-t').value,ist:$('i-i').value.trim(),q:parse($('i-q').value),inv:parse($('i-a').value),d:$('i-d').value,val:parse($('i-v').value),vd:$('i-vd').value,sc:$('i-s').value,pv:parse($('i-pv').value),dv:$('i-dv').value||($('i-pv').value.trim()?TODAY:''),t:$('i-note').value.trim()});invChanged(edit.id?`${n} aggiornato`:`${n} aggiunto`);close();render();return}
  if(edit.mode==='gedit'){const n=$('ge-n').value.trim();if(!n){$('ge-n').focus();return}const gr=S.groups.find(x=>x[0]===edit.g);if(gr&&gr[1]!==n){snap(`Categoria rinominata in ${n}`);gr[1]=n}close();render();return}
  if(edit.mode==='grp'){const n=$('g-n').value.trim();if(!n){$('g-n').focus();return}snap(`Categoria ${n} creata`);const id='g'+Date.now().toString(36),gi=S.groups.findIndex(g=>g[0]==='gir');S.groups.splice(gi<0?S.groups.length:gi,0,[id,n]);const v=$('g-v').value.trim();if(v)S.cats.push({id:'n'+Date.now(),n:v,g:id,s:'',d:edit.inc?1:-1,m:MESI.map(()=>({p:null,k:false,t:''}))});ui.open.add('bud:'+id);close();render();const el=document.querySelector(`[data-g="${id}"]`);if(el)el.scrollIntoView({block:'start'});return}
  if(edit.mode==='voce'){const c=cat(edit.id),n=$('v-n').value.trim();if(!n){$('v-n').focus();return}const g=$('v-g').value;let s='';if(g==='auto'){s=$('v-s').value;if(s==='__new'){s=$('v-nv').value.trim();if(!s){$('v-nv').focus();return}}}
@@ -687,7 +706,7 @@ $('main').addEventListener('submit',ev=>{if(ev.target.id!=='q')return;ev.prevent
  snap(`Registrato: ${full(c)} ${eur(val,1)}`);const nx={id:nid(),cat:c.id,d,v:val,t:$('q-n').value.trim()||(v===0?'chiusa a zero':''),pm:$('q-p').value};S.mov.push(nx);addFee(nx,'q');if(v===0)c.m[mon(d)].k=true;
  reindex();save();if(!$('q-nw').hidden){renderSpesa()}else{$('q-v').value='';$('q-n').value=''}$('chips').innerHTML=topChips().map(x=>`<button type="button" data-chip="${x.id}">${esc(full(x))}</button>`).join('');qside();$('q-v').blur()});
 $('undo').addEventListener('click',()=>{const h=hist.pop();if(h){S=JSON.parse(h);hydrate();if(edit&&$('mv')){reindex();$('mv').innerHTML=sheetMovs()}else render()}$('toast').classList.remove('on')});
-$('tabs').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;ui.v=b.dataset.v;render();scrollTo(0,0)});
+$('tabs').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;ui.v=b.dataset.v;render();scrollTo(0,0);if(ui.v==='inv')invPull()});
 $('acct').addEventListener('change',ev=>switchAcct(ev.target.value));
 const lastUps={};
 async function switchAcct(a){if(a===ui.acct||!ACCTS[a])return;close();if(wt){clearTimeout(wt);wt=null;await dbxUp()}
@@ -708,17 +727,17 @@ function openData(){edit={mode:'data'};const on=dbx&&dbx.rt;
 $('sync').addEventListener('click',()=>openData());
 $('sheet').addEventListener('click',async ev=>{const id=ev.target.id;
  if(id==='d-go'){const w=window.open('about:blank','_blank');const url=await startAuth();if(w)w.location=url;else location.href=url;$('d-step2').hidden=false;setTimeout(()=>$('d-code').focus(),300)}
- if(id==='d-ok'){const c=$('d-code').value;if(!c.trim()){$('d-code').focus();return}ev.target.disabled=true;try{await finishAuth(c);close();status('Dropbox · collegamento…','');await pull(true);toast('Dropbox collegato')}catch(e){ev.target.disabled=false;toast('Codice non valido o scaduto: riprova dal punto 1')}}
+ if(id==='d-ok'){const c=$('d-code').value;if(!c.trim()){$('d-code').focus();return}ev.target.disabled=true;try{await finishAuth(c);close();status('Dropbox · collegamento…','');await pull(true);invPull();toast('Dropbox collegato')}catch(e){ev.target.disabled=false;toast('Codice non valido o scaduto: riprova dal punto 1')}}
  if(id==='d-sync'){close();await pull(true)}
  if(id==='d-off'){dbx=null;dbxSave();close();status('Non collegato a Dropbox','');toast('Dropbox scollegato da questo browser')}
  if(id==='d-exp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pack()],{type:'application/json'}));a.download='conti correnti dati '+TODAY+'.json';document.body.appendChild(a);a.click();a.remove()}});
 $('sheet').addEventListener('change',async ev=>{if(ev.target.id!=='d-imp')return;const f=ev.target.files[0];if(!f)return;try{const txt=await f.text();snap('Dati importati');loadPacked(txt);close();render();yearOpts()}catch(e){hist.pop();toast('File non valido')}});
-const APPV='202612051616';let upShown=false;
+const APPV='202612051619';let upShown=false;
 async function checkUpdate(){if(upShown||location.protocol==='file:')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APPV){upShown=true;$('tmsg').textContent='Nuova versione dell\'app disponibile';$('undo').hidden=false;$('undo').textContent='Aggiorna';$('undo').onclick=()=>location.reload();$('toast').classList.add('on');clearTimeout(tt)}}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();checkUpdate()}});checkUpdate();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();invPull();checkUpdate()}});checkUpdate();
 status(dbx&&dbx.rt?'Dropbox · lettura…':'Non collegato a Dropbox','');
 render();
-if(dbx&&dbx.rt)pull(true);
+if(dbx&&dbx.rt){pull(true);invPull()}
 }
 </script>
 </body>
