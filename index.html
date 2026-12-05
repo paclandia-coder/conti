@@ -342,7 +342,7 @@ const grp=s=>s.replace(/\B(?=(\d{3})+(?!\d))/g,'.');
 const nf={format:v=>{const [i,d]=Math.abs(v).toFixed(2).split('.');return grp(i)+','+d}};
 const n0={format:v=>grp(Math.round(Math.abs(v)).toString())};
 const eur=(v,sign)=>(v<0?'−':sign&&v>0?'+':'')+nf.format(Math.abs(v))+' €';
-const k0=v=>v==null?'':(v<0?'−':'')+n0.format(Math.abs(v));
+const k0=v=>v==null?'':(v<0?'−':'')+nf.format(Math.abs(v));
 const fa=v=>v==null?'':nf.format(Math.abs(v));
 const dshort=d=>`${+d.slice(8,10)} ${MESI[mon(d)].slice(0,3)}`;
 const cat=id=>S.cats.find(x=>x.id===id);
@@ -740,7 +740,7 @@ $('sheet').addEventListener('click',async ev=>{const id=ev.target.id;
  if(id==='d-off'){dbx=null;dbxSave();close();status('Non collegato a Dropbox','');toast('Dropbox scollegato da questo browser')}
  if(id==='d-exp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pack()],{type:'application/json'}));a.download='conti correnti dati '+TODAY+'.json';document.body.appendChild(a);a.click();a.remove()}});
 $('sheet').addEventListener('change',async ev=>{if(ev.target.id!=='d-imp')return;const f=ev.target.files[0];if(!f)return;try{const txt=await f.text();snap('Dati importati');loadPacked(txt);close();render();yearOpts()}catch(e){hist.pop();toast('File non valido')}});
-const APPV='202612051641';let upShown=false;
+const APPV='202612051648';let upShown=false;
 async function checkUpdate(){if(upShown||location.protocol==='file:')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APPV){upShown=true;$('tmsg').textContent='Nuova versione dell\'app disponibile';$('undo').hidden=false;$('undo').textContent='Aggiorna';$('undo').onclick=()=>location.reload();$('toast').classList.add('on');clearTimeout(tt)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();invPull();checkUpdate()}});checkUpdate();
 status(dbx&&dbx.rt?'Dropbox · lettura…':'Non collegato a Dropbox','');
