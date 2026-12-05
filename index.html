@@ -355,8 +355,9 @@ async function dbxDown(){const at=await token();const r=await fetch('https://con
 const BK={dir:'/backup',keep:5};
 const api=(at,ep,body)=>fetch('https://api.dropboxapi.com/2/'+ep,{method:'POST',headers:{Authorization:'Bearer '+at,'Content-Type':'application/json'},body:JSON.stringify(body)});
 function stamp(){const d=new Date();return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())} ${pad2(d.getHours())}.${pad2(d.getMinutes())}.${pad2(d.getSeconds())}`}
-async function backupOld(at){try{await api(at,'files/copy_v2',{from_path:DBX.path,to_path:`${BK.dir}/conti correnti dati ${stamp()}.json`,autorename:true})}catch(e){}}
-async function pruneBackups(at){try{const r=await api(at,'files/list_folder',{path:BK.dir});if(!r.ok)return;const L=(await r.json()).entries.filter(e=>e['.tag']==='file'&&/^conti correnti dati .*\.json$/i.test(e.name)).sort((a,b)=>a.name.localeCompare(b.name));for(const e of L.slice(0,Math.max(0,L.length-BK.keep)))await api(at,'files/delete_v2',{path:e.path_lower})}catch(e){}}
+const bkBase=()=>DBX.path.replace(/^\//,'').replace(/\.json$/,'');
+async function backupOld(at){try{await api(at,'files/copy_v2',{from_path:DBX.path,to_path:`${BK.dir}/${bkBase()} ${stamp()}.json`,autorename:true})}catch(e){}}
+async function pruneBackups(at){try{const r=await api(at,'files/list_folder',{path:BK.dir});if(!r.ok)return;const L=(await r.json()).entries.filter(e=>e['.tag']==='file'&&e.name.toLowerCase().startsWith(bkBase().toLowerCase()+' 2')).sort((a,b)=>a.name.localeCompare(b.name));for(const e of L.slice(0,Math.max(0,L.length-BK.keep)))await api(at,'files/delete_v2',{path:e.path_lower})}catch(e){}}
 async function dbxUp(){if(!dbx||!dbx.rt)return;busy=true;try{const at=await token();const mode=dbx.rev?{'.tag':'update',update:dbx.rev}:{'.tag':'add'};
  const sent=ser();if(dbx.rev)await backupOld(at);
  const r=await fetch('https://content.dropboxapi.com/2/files/upload',{method:'POST',headers:{Authorization:'Bearer '+at,'Content-Type':'application/octet-stream','Dropbox-API-Arg':JSON.stringify({path:DBX.path,mode,autorename:false,mute:true})},body:packOf(sent)});
@@ -687,7 +688,7 @@ $('sheet').addEventListener('click',async ev=>{const id=ev.target.id;
  if(id==='d-off'){dbx=null;dbxSave();close();status('Non collegato a Dropbox','');toast('Dropbox scollegato da questo browser')}
  if(id==='d-exp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pack()],{type:'application/json'}));a.download='conti correnti dati '+TODAY+'.json';document.body.appendChild(a);a.click();a.remove()}});
 $('sheet').addEventListener('change',async ev=>{if(ev.target.id!=='d-imp')return;const f=ev.target.files[0];if(!f)return;try{const txt=await f.text();snap('Dati importati');loadPacked(txt);close();render();yearOpts()}catch(e){hist.pop();toast('File non valido')}});
-const APPV='202612051524';let upShown=false;
+const APPV='202612051525';let upShown=false;
 async function checkUpdate(){if(upShown||location.protocol==='file:')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APPV){upShown=true;$('tmsg').textContent='Nuova versione dell\'app disponibile';$('undo').textContent='Aggiorna';$('undo').onclick=()=>location.reload();$('toast').classList.add('on');clearTimeout(tt)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();checkUpdate()}});checkUpdate();
 status(dbx&&dbx.rt?'Dropbox · lettura…':'Non collegato a Dropbox','');
