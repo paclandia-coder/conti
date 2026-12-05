@@ -277,6 +277,13 @@ td.p{background:repeating-linear-gradient(135deg,var(--az) 0 6px,transparent 6px
 .gain b.pos{color:var(--good)}
 .gain b.neg{color:var(--over)}
 .gain small{display:block;color:var(--mute);font-size:13px}
+.gh.hasdrag{grid-template-columns:auto auto minmax(0,1fr) auto auto}
+.drag{display:grid;gap:3px;padding:10px 6px;margin:-8px 0 -8px -6px;cursor:grab;touch-action:none;border-radius:8px}
+.drag i{display:block;width:16px;height:2px;border-radius:1px;background:var(--mute)}
+.drag:hover{background:var(--line)}
+.grp.dragging{outline:2px solid var(--acc);box-shadow:0 8px 24px rgb(0 0 0/.18);position:relative;z-index:2}
+.grp.dragging .drag{cursor:grabbing}
+body.dragon{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .sht{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .sht .mini{flex:none}
 </style>
@@ -432,7 +439,7 @@ function mvHtml(x){const c=cat(x.cat);return `<div class="qi" data-mid="${x.id}"
 /* ---------- Mese ---------- */
 function monthsHtml(){return '<div class="months" id="months">'+MESI.map((n,m)=>{const s=stats(m);const cl=s.tot&&s.ok===s.tot?'all':(s.ok||s.pt)?'part':'';return `<button type="button" data-m="${m}" class="${cl}" aria-pressed="${m===ui.m}" aria-label="${n}">${n.slice(0,3)}<span></span></button>`}).join('')+'</div>'}
 const toolsHtml=(v,extra='')=>`<span class="tools">${extra}<button type="button" class="mini" data-all="${v}:1">Espandi tutto</button><button type="button" class="mini" data-all="${v}:0">Raggruppa tutto</button></span>`;
-function ghead(key,title,small,badge,ok,total){const op=ui.open.has(key);return `<button type="button" class="gh" data-key="${key}" aria-expanded="${op}"><span class="chev"></span><h3>${title}${small?`<small>${small}</small>`:''}</h3>${badge?`<span class="badge${ok?' ok':''}">${badge}</span>`:'<span></span>'}<span class="num">${total}</span></button>`}
+function ghead(key,title,small,badge,ok,total,dg){const op=ui.open.has(key);return `<button type="button" class="gh${dg?' hasdrag':''}" data-key="${key}" aria-expanded="${op}">${dg?`<span class="drag" data-drag="${dg}" tabindex="0" role="button" aria-label="Sposta la categoria: trascina, oppure frecce su e giù" title="Tieni premuto e trascina per spostare"><i></i><i></i><i></i></span>`:''}<span class="chev"></span><h3>${title}${small?`<small>${small}</small>`:''}</h3>${badge?`<span class="badge${ok?' ok':''}">${badge}</span>`:'<span></span>'}<span class="num">${total}</span></button>`}
 function rowHtml(c,m){const e=c.m[m],v=eff(c,m),s=st(c,m),cv=cons(c,m),n=nmov(c,m);let sub,dif='';
  if(s==='ok'){if(cv!=null&&e.p!=null&&Math.abs(cv-e.p)>.005){const d=cv-e.p;sub='Chiusa · previsto '+eur(e.p);dif=`<span class="dif num ${d<0?'o':'u'}">${eur(d,1)}</span>`}else sub=n>1?`Chiusa · ${n} movimenti`:'Chiusa come previsto'}
  else if(s==='part')sub=e.p==null?`Fuori budget · ${n} mov.`:`Pagati ${eur(cv)} di ${eur(e.p)}`;else sub=e.p==null?'Nessun importo · tocca per aggiungere':'Da pagare';
@@ -472,9 +479,9 @@ const ptot=c=>c.m.reduce((a,e)=>a+(e.p??0),0);
 function bvHtml(c){return `<div class="bv" data-id="${c.id}"><div class="bvh"><button type="button" class="nm vn" data-act="voce" aria-label="Modifica o sposta ${esc(full(c))}">${esc(c.n)}</button><span class="num" data-bt="${c.id}">${eur(ptot(c),1)}</span><button type="button" class="mini" data-act="fill" aria-label="Copia il primo importo su tutti i mesi di ${esc(full(c))}">Uguale ogni mese</button></div><div class="mg">${c.m.map((e,m)=>{const s=st(c,m);return `<label class="${s==='ok'?'k':s==='part'?'p':''}"><span>${MESI[m].slice(0,3)}${s==='ok'?' ✓':s==='part'?' ½':''}</span><input id="b-${c.id}-${m}" inputmode="decimal" data-id="${c.id}" data-m="${m}" value="${fa(e.p)}" aria-label="${esc(full(c))} ${MESI[m]}"></label>`}).join('')}</div></div>`}
 function bsumHtml(){let ini=0,inc=0,out=0,tr=0;for(const c of S.cats)for(const e of c.m){const v=e.p??0;if(c.g==='ini')ini+=v;else if(c.g==='gir')tr+=v;else if(v>0)inc+=v;else out+=v}return `<div><span>Entrate previste</span><b class="num">${eur(inc,1)}</b></div><div><span>Uscite previste</span><b class="num">${eur(out)}</b></div><div><span>Media uscite al mese</span><b class="num">${eur(out/12)}</b></div><div><span>Saldo previsto a dicembre</span><b class="num">${eur(ini+inc+out+tr)}</b></div>`}
 function renderBudget(){
- let h=`<h1>Budget ${YEAR}</h1><p class="lead">Apri una categoria e scrivi il preventivo mese per mese. Tocca il nome di una voce per rinominarla o spostarla; doppio tocco su un mese per aprire la scheda della spesa.</p><div class="bsum" id="bsum">${bsumHtml()}</div><div class="keyl"><span>✓ chiusa</span><span>½ parziale</span>${toolsHtml('bud','<button type="button" class="mini" id="newg">+ Nuova categoria</button>')}</div>`;
+ let h=`<h1>Budget ${YEAR}</h1><p class="lead">Apri una categoria e scrivi il preventivo mese per mese. Trascina una categoria dalla maniglia a sinistra per cambiarne l'ordine in tutte le pagine. Tocca il nome di una voce per rinominarla o spostarla; doppio tocco su un mese per aprire la scheda della spesa.</p><div class="bsum" id="bsum">${bsumHtml()}</div><div class="keyl"><span>✓ chiusa</span><span>½ parziale</span>${toolsHtml('bud','<button type="button" class="mini" id="newg">+ Nuova categoria</button>')}</div>`;
  for(const [g,gn0] of S.groups){const gn=esc(gn0);const cs=S.cats.filter(c=>c.g===g),key='bud:'+g,tot=cs.reduce((a,c)=>a+ptot(c),0);
-  h+=`<section class="grp" data-g="${g}">${ghead(key,gn,`${cs.length} voci · media ${eur(tot/12,1)} al mese`,'',false,`<span data-gt="${g}">${eur(tot,1)}</span>`)}<div class="gb">`;
+  h+=`<section class="grp" data-g="${g}">${ghead(key,gn,`${cs.length} voci · media ${eur(tot/12,1)} al mese`,'',false,`<span data-gt="${g}">${eur(tot,1)}</span>`,g)}<div class="gb">`;
   if(g==='auto')for(const sb of subsOf(cs)){const ss=cs.filter(c=>c.s===sb);h+=`<div class="sh"><span>${esc(sb)}</span><span class="num" data-st="${esc(sb)}">${eur(ss.reduce((a,c)=>a+ptot(c),0),1)}</span></div>`+ss.map(bvHtml).join('')}
   else h+=cs.map(bvHtml).join('');
   h+=`<button type="button" class="gadd" data-addg="${g}">+ Aggiungi voce a ${gn}</button></div></section>`}
@@ -628,6 +635,7 @@ $('main').addEventListener('click',ev=>{
  if(ev.target.id==='newi'){openInv(null);return}
  const ivc=ev.target.closest('[data-inv]');if(ivc){const k='inv|'+ivc.dataset.inv,tm=Date.now();if(lastTap.k===k&&tm-lastTap.t<450){lastTap={k:'',t:0};openInv(ivc.dataset.inv)}else lastTap={k,t:tm};return}
  const vn=ev.target.closest('[data-act="voce"]');if(vn){openVoce(vn.closest('.bv').dataset.id);return}
+ if(ev.target.closest('.drag'))return;
  const gh=ev.target.closest('.gh');if(gh){const k=gh.dataset.key,op=!ui.open.has(k);op?ui.open.add(k):ui.open.delete(k);gh.setAttribute('aria-expanded',op);return}
  const ch=ev.target.closest('[data-chip]');if(ch){const c=cat(ch.dataset.chip);ui.q.g=c.g;ui.q.c=c.id;ui.q.inc=c.d>0;renderSpesa();$('q-v').focus();return}
  const qt=ev.target.closest('#q-t [data-t]');if(qt){ui.q.inc=qt.dataset.t==='1';for(const b of $('q-t').children)b.setAttribute('aria-pressed',b===qt);updFee('q');return}
@@ -653,6 +661,14 @@ $('main').addEventListener('change',ev=>{const i=ev.target;
  if(i.id==='q-c'){$('q-nw').hidden=true;ui.q.c=i.value;const c=cat(i.value);ui.q.inc=c.d>0;$('q-p').value=pmFor(c.id);updFee('q');for(const b of $('q-t').children)b.setAttribute('aria-pressed',(b.dataset.t==='1')===ui.q.inc);qside();return}
  if(i.id==='q-d'){if(i.value&&yr(i.value)===YEAR){ui.q.d=i.value;qside()}else{i.value=ui.q.d;toast(`Per ora solo date del ${YEAR}`)}return}
  if(!i.matches('.mg input'))return;const c=cat(i.dataset.id),e=c.m[+i.dataset.m],v=parse(i.value);const sg=e.p!=null?Math.sign(e.p)||c.d:c.d;e.p=v==null?null:v*sg;i.value=fa(e.p);budTotals(c)});
+let drg=null,drgScroll=null;
+function grpOrderFromDom(){const ids=[...document.querySelectorAll('.grp[data-g]')].map(s=>s.dataset.g);const by=new Map(S.groups.map(g=>[g[0],g]));const out=ids.map(i=>by.get(i)).filter(Boolean);for(const g of S.groups)if(!out.includes(g))out.push(g);return out}
+$('main').addEventListener('pointerdown',ev=>{const h=ev.target.closest('.drag');if(!h)return;ev.preventDefault();const sec=h.closest('.grp');drg={sec,id:ev.pointerId,before:S.groups.map(g=>g[0]).join('|'),y:ev.clientY};sec.classList.add('dragging');document.body.classList.add('dragon');try{h.setPointerCapture(ev.pointerId)}catch(e){}});
+addEventListener('pointermove',ev=>{if(!drg)return;drg.y=ev.clientY;const y=ev.clientY;for(const s of document.querySelectorAll('.grp[data-g]')){if(s===drg.sec)continue;const r=s.getBoundingClientRect(),mid=r.top+r.height/2,after=drg.sec.compareDocumentPosition(s)&Node.DOCUMENT_POSITION_FOLLOWING;if(!after&&y<mid&&y>r.top-4){s.before(drg.sec);break}if(after&&y>mid&&y<r.bottom+4){s.after(drg.sec);break}}
+ clearInterval(drgScroll);const edge=60;if(y<edge||y>innerHeight-edge)drgScroll=setInterval(()=>scrollBy(0,drg&&drg.y<edge?-12:12),16)});
+function endDrag(){if(!drg)return;clearInterval(drgScroll);drg.sec.classList.remove('dragging');document.body.classList.remove('dragon');const nw=grpOrderFromDom();if(nw.map(g=>g[0]).join('|')!==drg.before){snap('Ordine delle categorie aggiornato');S.groups=nw;save()}drg=null}
+addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
+$('main').addEventListener('keydown',ev=>{const h=ev.target.closest&&ev.target.closest('.drag');if(h&&(ev.key==='ArrowUp'||ev.key==='ArrowDown')){ev.preventDefault();const i=S.groups.findIndex(g=>g[0]===h.dataset.drag),j=i+(ev.key==='ArrowUp'?-1:1);if(j<0||j>=S.groups.length)return;snap('Ordine delle categorie aggiornato');const a=S.groups;[a[i],a[j]]=[a[j],a[i]];render();const n=document.querySelector(`.drag[data-drag="${h.dataset.drag}"]`);if(n)n.focus();return}});
 $('main').addEventListener('keydown',ev=>{const r=ev.target.closest&&ev.target.closest('.ivr');if(r&&ev.key==='Enter')openInv(r.dataset.inv)});
 $('sheet').addEventListener('input',ev=>{if(edit&&edit.merge&&ev.target.id==='v-n'){edit.merge=null;$('v-msg').hidden=true;$('sheet').querySelector('.pri').textContent='Salva'}if(/^i-(q|a|pv|v)$/.test(ev.target.id))ivCalc()});
 $('main').addEventListener('submit',ev=>{if(ev.target.id!=='q')return;ev.preventDefault();
@@ -688,7 +704,7 @@ $('sheet').addEventListener('click',async ev=>{const id=ev.target.id;
  if(id==='d-off'){dbx=null;dbxSave();close();status('Non collegato a Dropbox','');toast('Dropbox scollegato da questo browser')}
  if(id==='d-exp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pack()],{type:'application/json'}));a.download='conti correnti dati '+TODAY+'.json';document.body.appendChild(a);a.click();a.remove()}});
 $('sheet').addEventListener('change',async ev=>{if(ev.target.id!=='d-imp')return;const f=ev.target.files[0];if(!f)return;try{const txt=await f.text();snap('Dati importati');loadPacked(txt);close();render();yearOpts()}catch(e){hist.pop();toast('File non valido')}});
-const APPV='202612051525';let upShown=false;
+const APPV='202612051607';let upShown=false;
 async function checkUpdate(){if(upShown||location.protocol==='file:')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APPV){upShown=true;$('tmsg').textContent='Nuova versione dell\'app disponibile';$('undo').textContent='Aggiorna';$('undo').onclick=()=>location.reload();$('toast').classList.add('on');clearTimeout(tt)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();checkUpdate()}});checkUpdate();
 status(dbx&&dbx.rt?'Dropbox · lettura…':'Non collegato a Dropbox','');
