@@ -284,6 +284,9 @@ td.p{background:repeating-linear-gradient(135deg,var(--az) 0 6px,transparent 6px
 .grp.dragging{outline:2px solid var(--acc);box-shadow:0 8px 24px rgb(0 0 0/.18);position:relative;z-index:2}
 .grp.dragging .drag{cursor:grabbing}
 body.dragon{user-select:none;-webkit-user-select:none;cursor:grabbing}
+.gfoot{display:grid;grid-template-columns:minmax(0,1fr) auto;border-top:1px solid var(--line)}
+.gfoot .gadd{border-top:0}
+.gfoot .ged{padding:0 16px;color:var(--mute);border-left:1px solid var(--line)}
 .sht{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .sht .mini{flex:none}
 </style>
@@ -380,8 +383,8 @@ let pkce=null;
 async function startAuth(){const a=new Uint8Array(48);crypto.getRandomValues(a);const v=b64u(a);let ch=v,meth='plain';try{ch=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));meth='S256'}catch(e){}pkce=v;
  return `https://www.dropbox.com/oauth2/authorize?client_id=${DBX.key}&response_type=code&token_access_type=offline&code_challenge=${ch}&code_challenge_method=${meth}`}
 async function finishAuth(code){const r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',body:new URLSearchParams({code:code.trim(),grant_type:'authorization_code',code_verifier:pkce,client_id:DBX.key})});if(!r.ok)throw new Error('code');const j=await r.json();dbx={rt:j.refresh_token,at:j.access_token,exp:Date.now()+j.expires_in*1000,rev:null};dbxSave()}
-const snap=msg=>{hist.push(ser());if(hist.length>40)hist.shift();toast(msg)};
-let tt;function toast(msg){$('undo').textContent='Annulla';$('undo').onclick=null;$('tmsg').textContent=msg;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),4500)}
+const snap=msg=>{hist.push(ser());if(hist.length>40)hist.shift();toast(msg,true)};
+let tt;function toast(msg,u){$('undo').hidden=!u;$('undo').textContent='Annulla';$('undo').onclick=null;$('tmsg').textContent=msg;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),4500)}
 function reindex(){IDX={};for(const x of S.mov){if(yr(x.d)!==YEAR)continue;const k=x.cat+'|'+mon(x.d);const o=IDX[k]||(IDX[k]={sum:0,n:0});o.sum+=x.v;o.n++}}
 const cons=(c,m)=>{const o=IDX[c.id+'|'+m];return o?Math.round(o.sum*100)/100:null};
 const nmov=(c,m)=>IDX[c.id+'|'+m]?.n||0;
@@ -484,7 +487,7 @@ function renderBudget(){
   h+=`<section class="grp" data-g="${g}">${ghead(key,gn,`${cs.length} voci · media ${eur(tot/12,1)} al mese`,'',false,`<span data-gt="${g}">${eur(tot,1)}</span>`,g)}<div class="gb">`;
   if(g==='auto')for(const sb of subsOf(cs)){const ss=cs.filter(c=>c.s===sb);h+=`<div class="sh"><span>${esc(sb)}</span><span class="num" data-st="${esc(sb)}">${eur(ss.reduce((a,c)=>a+ptot(c),0),1)}</span></div>`+ss.map(bvHtml).join('')}
   else h+=cs.map(bvHtml).join('');
-  h+=`<button type="button" class="gadd" data-addg="${g}">+ Aggiungi voce a ${gn}</button></div></section>`}
+  h+=`<div class="gfoot"><button type="button" class="gadd" data-addg="${g}">+ Aggiungi voce a ${gn}</button><button type="button" class="gadd ged" data-editg="${g}">Rinomina categoria</button></div></div></section>`}
  h+='<button type="button" class="add" id="newg2">+ Nuova categoria</button><p class="note">Gli importi si scrivono senza segno: le entrate vengono sommate, le uscite sottratte.</p>';
  $('main').innerHTML=h;
 }
@@ -575,6 +578,9 @@ function openSheet(id,m,g){
  <div class="acts"><button type="button" id="f-x">Annulla</button><button type="submit" class="pri">Salva</button></div>`;
  openScrim();if(c)setTimeout(()=>$('f-p').focus({preventScroll:true}),60);
 }
+function openGrpEdit(g){const gr=S.groups.find(x=>x[0]===g);if(!gr)return;const nv=S.cats.filter(c=>c.g===g).length;edit={mode:'gedit',g,del:false};
+ $('sheet').innerHTML=`<div class="grab"></div><h2>Rinomina categoria</h2><div class="mo">${nv} ${nv===1?'voce':'voci'}</div><label class="fld">Nome della categoria<input id="ge-n" value="${esc(gr[1])}" required></label><p class="mute">Il nuovo nome vale in tutte le pagine e in tutti gli anni.${g==='ini'?'':' Puoi eliminare la categoria solo quando è vuota: prima sposta le sue voci in un\'altra categoria.'}</p><div class="acts ${g==='ini'?'':'three'}">${g==='ini'?'':'<button type="button" id="ge-del" class="danger">Elimina</button>'}<button type="button" id="f-x">Annulla</button><button type="submit" class="pri">Salva</button></div>`;
+ openScrim();setTimeout(()=>{const i=$('ge-n');i.focus({preventScroll:true});i.select()},60)}
 function openGroup(){edit={mode:'grp',inc:false};
  $('sheet').innerHTML=`<div class="grab"></div><h2>Nuova categoria</h2><label class="fld">Nome della categoria<input id="g-n" required placeholder="es. Casa al mare"></label><label class="fld">Prima voce (facoltativa)<input id="g-v" placeholder="es. Affitto"></label><div class="seg" id="f-t"><button type="button" data-t="0" aria-pressed="true">Uscite</button><button type="button" data-t="1" aria-pressed="false">Entrate</button></div><p class="mute">Le altre voci le aggiungi dal tasto in fondo alla categoria.</p><div class="acts"><button type="button" id="f-x">Annulla</button><button type="submit" class="pri">Crea categoria</button></div>`;
  openScrim();setTimeout(()=>$('g-n').focus({preventScroll:true}),60)}
@@ -600,6 +606,7 @@ $('sheet').addEventListener('click',ev=>{
  if(ev.target.id==='f-x'){const b=edit&&edit.back;close();render();if(b)openSheet(b.id,b.m);return}
  if(ev.target.id==='f-voce'){openVoce(edit.id);return}
  if(ev.target.id==='i-del'){if(!edit.del){edit.del=true;ev.target.textContent='Conferma';return}const x=S.inv.find(i=>i.id===edit.id);snap(`${x.n} eliminato`);S.inv=S.inv.filter(i=>i.id!==edit.id);close();render();return}
+ if(ev.target.id==='ge-del'){const nv=S.cats.filter(c=>c.g===edit.g).length;if(nv){toast(`Prima sposta o elimina le ${nv} voci della categoria`);return}if(!edit.del){edit.del=true;ev.target.textContent='Conferma';return}const gr=S.groups.find(x=>x[0]===edit.g);snap(`Categoria ${gr[1]} eliminata`);S.groups=S.groups.filter(x=>x[0]!==edit.g);close();render();return}
  if(ev.target.id==='v-del'){if(!edit.del){edit.del=true;ev.target.textContent='Conferma';return}const c=cat(edit.id);snap(`${c.n} eliminata`);S.cats=S.cats.filter(x=>x.id!==c.id);S.mov=S.mov.filter(x=>x.cat!==c.id);close();render();return}
  if(ev.target.id==='m-add'){try{const v=parse($('m-v').value),d=$('m-d').value||dayIn(edit.m);if(v==null){$('m-v').focus();return}if(yr(d)!==YEAR||mon(d)!==edit.m){toast(`La data deve essere in ${MESI[edit.m]}`);return}snap('Spesa aggiunta');const nx={id:nid(),cat:edit.id,d,v:v*(edit.inc?1:-1),t:$('m-n').value.trim()||(v===0?'chiusa a zero':''),pm:$('m-p').value};S.mov.push(nx);addFee(nx,'m');if(v===0){cat(edit.id).m[edit.m].k=true;if($('f-k'))$('f-k').checked=true}reindex();save();$('mv').innerHTML=sheetMovs()}catch(e){toast('Errore: '+e.message)}}
  const dl=ev.target.closest('[data-del]');if(dl){snap('Spesa eliminata');rmMov(dl.dataset.del);reindex();save();$('mv').innerHTML=sheetMovs();if($('f-k'))$('f-k').checked=cat(edit.id).m[edit.m].k}
@@ -609,6 +616,7 @@ $('sheet').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.closes
 $('sheet').addEventListener('submit',ev=>{ev.preventDefault();if(!edit)return;
  if(edit.mode==='mov'){const x=S.mov.find(m=>m.id===edit.id),v=parse($('mv-v').value),d=$('mv-d').value;if(v==null){$('mv-v').focus();return}if(!d){$('mv-d').focus();return}const nc=cat($('mv-c').value);snap(`Spesa spostata su ${full(nc)}`);unzero(x.id);Object.assign(x,{cat:nc.id,v:v*(edit.inc?1:-1),d,pm:$('mv-p').value,t:$('mv-n').value.trim()});if(v===0&&yr(d)===YEAR)nc.m[mon(d)].k=true;const b=edit.back;close();render();if(b)openSheet(b.id,b.m);return}
  if(edit.mode==='inv'){const n=$('i-n').value.trim();if(!n){$('i-n').focus();return}snap(edit.id?`${n} aggiornato`:`${n} aggiunto`);let x=edit.id?S.inv.find(i=>i.id===edit.id):null;if(!x){x={id:'i'+Date.now().toString(36)};S.inv.push(x)}Object.assign(x,{n,tipo:$('i-t').value,ist:$('i-i').value.trim(),q:parse($('i-q').value),inv:parse($('i-a').value),d:$('i-d').value,val:parse($('i-v').value),vd:$('i-vd').value,sc:$('i-s').value,pv:parse($('i-pv').value),dv:$('i-dv').value||($('i-pv').value.trim()?TODAY:''),t:$('i-note').value.trim()});close();render();return}
+ if(edit.mode==='gedit'){const n=$('ge-n').value.trim();if(!n){$('ge-n').focus();return}const gr=S.groups.find(x=>x[0]===edit.g);if(gr&&gr[1]!==n){snap(`Categoria rinominata in ${n}`);gr[1]=n}close();render();return}
  if(edit.mode==='grp'){const n=$('g-n').value.trim();if(!n){$('g-n').focus();return}snap(`Categoria ${n} creata`);const id='g'+Date.now().toString(36),gi=S.groups.findIndex(g=>g[0]==='gir');S.groups.splice(gi<0?S.groups.length:gi,0,[id,n]);const v=$('g-v').value.trim();if(v)S.cats.push({id:'n'+Date.now(),n:v,g:id,s:'',d:edit.inc?1:-1,m:MESI.map(()=>({p:null,k:false,t:''}))});ui.open.add('bud:'+id);close();render();const el=document.querySelector(`[data-g="${id}"]`);if(el)el.scrollIntoView({block:'start'});return}
  if(edit.mode==='voce'){const c=cat(edit.id),n=$('v-n').value.trim();if(!n){$('v-n').focus();return}const g=$('v-g').value;let s='';if(g==='auto'){s=$('v-s').value;if(s==='__new'){s=$('v-nv').value.trim();if(!s){$('v-nv').focus();return}}}
   const ex=S.cats.find(x=>x.id!==c.id&&x.g===g&&(x.s||'')===s&&x.n.trim().toLowerCase()===n.toLowerCase());
@@ -642,6 +650,7 @@ $('main').addEventListener('click',ev=>{
  const dl=ev.target.closest('[data-del]');if(dl){snap('Spesa eliminata');rmMov(dl.dataset.del);render();return}
  const mb=ev.target.closest('.months button');if(mb){ui.m=+mb.dataset.m;render();return}
  if(ev.target.id==='addv'){openSheet(null,ui.m);return}
+ const eg=ev.target.closest('[data-editg]');if(eg){openGrpEdit(eg.dataset.editg);return}
  const ag=ev.target.closest('[data-addg]');if(ag){openSheet(null,0,ag.dataset.addg);return}
  const td=ev.target.closest('td.c');if(td){ui.m=+td.dataset.m;render();openSheet(td.dataset.id,ui.m);return}
  const b=ev.target.closest('[data-act]');if(!b)return;
@@ -704,8 +713,8 @@ $('sheet').addEventListener('click',async ev=>{const id=ev.target.id;
  if(id==='d-off'){dbx=null;dbxSave();close();status('Non collegato a Dropbox','');toast('Dropbox scollegato da questo browser')}
  if(id==='d-exp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pack()],{type:'application/json'}));a.download='conti correnti dati '+TODAY+'.json';document.body.appendChild(a);a.click();a.remove()}});
 $('sheet').addEventListener('change',async ev=>{if(ev.target.id!=='d-imp')return;const f=ev.target.files[0];if(!f)return;try{const txt=await f.text();snap('Dati importati');loadPacked(txt);close();render();yearOpts()}catch(e){hist.pop();toast('File non valido')}});
-const APPV='202612051607';let upShown=false;
-async function checkUpdate(){if(upShown||location.protocol==='file:')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APPV){upShown=true;$('tmsg').textContent='Nuova versione dell\'app disponibile';$('undo').textContent='Aggiorna';$('undo').onclick=()=>location.reload();$('toast').classList.add('on');clearTimeout(tt)}}catch(e){}}
+const APPV='202612051616';let upShown=false;
+async function checkUpdate(){if(upShown||location.protocol==='file:')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APPV){upShown=true;$('tmsg').textContent='Nuova versione dell\'app disponibile';$('undo').hidden=false;$('undo').textContent='Aggiorna';$('undo').onclick=()=>location.reload();$('toast').classList.add('on');clearTimeout(tt)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();checkUpdate()}});checkUpdate();
 status(dbx&&dbx.rt?'Dropbox · lettura…':'Non collegato a Dropbox','');
 render();
