@@ -284,9 +284,11 @@ td.p{background:repeating-linear-gradient(135deg,var(--az) 0 6px,transparent 6px
 .grp.dragging{outline:2px solid var(--acc);box-shadow:0 8px 24px rgb(0 0 0/.18);position:relative;z-index:2}
 .grp.dragging .drag{cursor:grabbing}
 body.dragon{user-select:none;-webkit-user-select:none;cursor:grabbing}
-.gfoot{display:grid;grid-template-columns:minmax(0,1fr) auto;border-top:1px solid var(--line)}
+.gfoot{display:grid;grid-template-columns:minmax(0,1fr) auto auto;border-top:1px solid var(--line)}
 .gfoot .gadd{border-top:0}
 .gfoot .ged{padding:0 16px;color:var(--mute);border-left:1px solid var(--line)}
+.gfoot .gdel{color:var(--over)}
+.gfoot .gdel.arm{background:var(--over);color:#fff}
 .ivacct{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:6px}
 .ivacct small{font-size:13px;color:var(--mute);font-weight:500}
 .sht{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -349,7 +351,7 @@ const ser=()=>JSON.stringify(S,(k,v)=>k==='m'&&Array.isArray(v)?undefined:v);
 const blank=()=>MESI.map(()=>({p:null,k:false,t:''}));
 function hydrate(){if(!S.inv)S.inv=[];if(COM_APPLY&&COMG&&COMG.length){S.groups=COMG.map(g=>[...g]);COM_APPLY=false}{const gs=new Set(S.groups.map(g=>g[0]));for(const c of S.cats)if(!gs.has(c.g)){S.groups.push([c.g,'Senza categoria']);gs.add(c.g)}}for(const x of S.mov)if(x.pm==='RID')x.pm='RID/addebito';for(const c of S.cats){if(!c.y)c.y={};if(c.m&&!c.y[YEAR])c.y[YEAR]=c.m;c.m=c.y[YEAR]||(c.y[YEAR]=blank())}
  const ini=S.cats.find(c=>c.g==='ini');if(ini&&ini.m[0].p==null&&!S.mov.some(x=>x.cat===ini.id&&yr(x.d)===YEAR)){const prev=S.mov.filter(x=>yr(x.d)===YEAR-1);if(prev.length){ini.m[0].p=Math.round(prev.reduce((a,x)=>a+x.v,0)*100)/100;ini.m[0].t='riporto dal 31/12/'+(YEAR-1)+': controlla e conferma'}}}
-let wt=null,busy=false,lastUp=null;
+let wt=null,busy=false,lastUp=null,ready=false;
 const hm=()=>{const d=new Date();return pad2(d.getHours())+':'+pad2(d.getMinutes())};
 function status(txt,cls){$('stxt').textContent=txt;$('sdot').className=cls||''}
 const packOf=s=>JSON.stringify({app:'conti-correnti',v:1,salvato:new Date().toISOString(),dati:JSON.parse(s)},null,1);
@@ -374,13 +376,13 @@ async function pruneBackups(at){try{const r=await api(at,'files/list_folder',{pa
 async function dbxUp(){if(!dbx||!dbx.rt)return;busy=true;try{const at=await token();const mode=dbx.rev?{'.tag':'update',update:dbx.rev}:{'.tag':'add'};
  const sent=ser();if(dbx.rev)await backupOld(at);
  const r=await fetch('https://content.dropboxapi.com/2/files/upload',{method:'POST',headers:{Authorization:'Bearer '+at,'Content-Type':'application/octet-stream','Dropbox-API-Arg':JSON.stringify({path:DBX.path,mode,autorename:false,mute:true})},body:packOf(sent)});
- if(r.status===409){const f=await dbxDown();if(!f){dbx.rev=null;busy=false;return dbxUp()}const Rr=JSON.parse(f.txt).dati,B=lastUp?JSON.parse(lastUp):Rr,L=JSON.parse(sent);
+ if(r.status===409){const f=await dbxDown();if(!f){dbx.rev=null;busy=false;return dbxUp()}const Rr=JSON.parse(f.txt).dati,B=lastUp?JSON.parse(lastUp):L,L=JSON.parse(sent);
   S={groups:m3(B.groups,L.groups,Rr.groups,g=>g[0]),cats:m3(B.cats,L.cats,Rr.cats,c=>c.id),mov:m3(B.mov,L.mov,Rr.mov,x=>x.id),inv:m3(B.inv,L.inv,Rr.inv,x=>x.id)};hydrate();reindex();dbx.rev=f.rev;lastUp=JSON.stringify(Rr);dbxSave();busy=false;
   if(edit&&$('mv'))$('mv').innerHTML=sheetMovs();else if(!edit)render();toast('Unite le modifiche fatte da un altro dispositivo');save();return}
  if(!r.ok)throw new Error('up '+r.status);dbx.rev=(await r.json()).rev;lastUp=sent;dbxSave();status('Dropbox · salvato '+hm(),'ok');pruneBackups(at)}catch(e){status('Dropbox non raggiungibile: tocca qui','err')}busy=false}
-async function pull(force){if(!dbx||!dbx.rt||(busy&&!force)||wt)return;busy=true;try{const f=await dbxDown();if(!f){dbx.rev=null;busy=false;await dbxUp();return}
+async function pull(force){if(!dbx||!dbx.rt||(busy&&!force)||(wt&&ready))return;if(!ready&&wt){clearTimeout(wt);wt=null}busy=true;try{const f=await dbxDown();if(!f){dbx.rev=null;busy=false;ready=true;await dbxUp();return}ready=true;
  if(f.rev!==dbx.rev||force){loadPacked(f.txt);dbx.rev=f.rev;lastUp=ser();dbxSave();if(!edit)render();yearOpts()}status('Dropbox · allineato '+hm(),'ok')}catch(e){status('Dropbox non raggiungibile: tocca qui','err')}busy=false}
-const save=()=>{const s=ser();try{localStorage.setItem(KEY,s)}catch(e){}if(typeof invChanged==='function'&&INV&&JSON.stringify(S.groups)!==JSON.stringify(INV.groups)){INV.groups=S.groups.map(g=>[...g]);COMG=INV.groups;invLocal();clearTimeout(iwt);iwt=setTimeout(()=>{iwt=null;invPush()},700)}if(dbx&&dbx.rt&&s!==lastUp){status('Dropbox · salvataggio…','');clearTimeout(wt);wt=setTimeout(()=>{wt=null;dbxUp()},700)}};
+const save=()=>{const s=ser();try{localStorage.setItem(KEY,s)}catch(e){}const realG=S.groups.filter(g=>!(g[1]==='Senza categoria'&&!INV.groups.some(x=>x[0]===g[0])));if(typeof invChanged==='function'&&INV&&JSON.stringify(realG)!==JSON.stringify(INV.groups)){INV.groups=realG.map(g=>[...g]);COMG=INV.groups;invLocal();clearTimeout(iwt);iwt=setTimeout(()=>{iwt=null;invPush()},700)}if(dbx&&dbx.rt&&ready&&s!==lastUp){status('Dropbox · salvataggio…','');clearTimeout(wt);wt=setTimeout(()=>{wt=null;dbxUp()},700)}};
 const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 let pkce=null;
 async function startAuth(){const a=new Uint8Array(48);crypto.getRandomValues(a);const v=b64u(a);let ch=v,meth='plain';try{ch=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));meth='S256'}catch(e){}pkce=v;
@@ -490,7 +492,7 @@ function renderBudget(){
   h+=`<section class="grp" data-g="${g}">${ghead(key,gn,`${cs.length} voci · media ${eur(tot/12,1)} al mese`,'',false,`<span data-gt="${g}">${eur(tot,1)}</span>`,g)}<div class="gb">`;
   if(g==='auto')for(const sb of subsOf(cs)){const ss=cs.filter(c=>c.s===sb);h+=`<div class="sh"><span>${esc(sb)}</span><span class="num" data-st="${esc(sb)}">${eur(ss.reduce((a,c)=>a+ptot(c),0),1)}</span></div>`+ss.map(bvHtml).join('')}
   else h+=cs.map(bvHtml).join('');
-  h+=`<div class="gfoot"><button type="button" class="gadd" data-addg="${g}">+ Aggiungi voce a ${gn}</button><button type="button" class="gadd ged" data-editg="${g}">Rinomina categoria</button></div></div></section>`}
+  h+=`<div class="gfoot"><button type="button" class="gadd" data-addg="${g}">+ Aggiungi voce a ${gn}</button><button type="button" class="gadd ged" data-editg="${g}">Rinomina</button>${g==='ini'?'':`<button type="button" class="gadd ged gdel" data-delg="${g}">Elimina</button>`}</div></div></section>`}
  h+='<button type="button" class="add" id="newg2">+ Nuova categoria</button><p class="note">Gli importi si scrivono senza segno: le entrate vengono sommate, le uscite sottratte.</p>';
  $('main').innerHTML=h;
 }
@@ -529,16 +531,16 @@ function ivRow(x){const sold=x.pv!=null,c=ivCost(x),dd=x.sc&&!sold?daysTo(x.sc):
  return `<div class="ivr${sold?' sold':''}" data-inv="${x.id}" tabindex="0" role="button" aria-label="${esc(x.n)}: doppio tocco per modificare"><div class="ivc1"><b>${esc(x.n)}</b><span class="sub">${esc([x.tipo,x.ist].filter(Boolean).join(' · '))}</span></div><div><span class="lab2">Carico${x.q?` · ${String(x.q).replace('.',',')} × ${nfx(x.inv||0)}`:''}</span><b class="num">${eur(c)}</b>${x.d?`<small>dal ${dlong(x.d)}</small>`:''}</div><div><span class="lab2">Scadenza</span><b class="${dd!=null&&dd>=0&&dd<=90?'soon':''}">${x.sc?dlong(x.sc):'—'}</b>${dd!=null?`<small>${dd>=0?`tra ${dd} giorni`:'scaduto'}</small>`:''}</div><div class="ivres">${res}</div></div>`}
 /* investimenti in comune ai conti: file separato su Dropbox */
 const INVP='/conti dati comuni.json',INVK='conti-com-v1';
-let INV={list:[],groups:[],rev:null,last:null},iwt=null,ibusy=false;try{const o=JSON.parse(localStorage.getItem(INVK));if(o&&Array.isArray(o.list))INV=o;else{const q=JSON.parse(localStorage.getItem('conti-inv-v1'));if(q&&Array.isArray(q.list))INV.list=q.list}}catch(e){}
+let INV={list:[],groups:[],rev:null,last:null},iwt=null,ibusy=false,iready=false;try{const o=JSON.parse(localStorage.getItem(INVK));if(o&&Array.isArray(o.list))INV=o;else{const q=JSON.parse(localStorage.getItem('conti-inv-v1'));if(q&&Array.isArray(q.list))INV.list=q.list}}catch(e){}
 if(!INV.groups||!INV.groups.length)INV.groups=S.groups.map(g=>[...g]);COMG=INV.groups;
 if(!INV.list.length&&!INV.rev&&ACCT==='paolo'&&S.inv&&S.inv.length)INV.list=S.inv.map(x=>Object.assign({acct:'paolo'},x));
 const invLocal=()=>{try{localStorage.setItem(INVK,JSON.stringify(INV))}catch(e){}};
 const invPack=()=>JSON.stringify({app:'conti-correnti',v:1,salvato:new Date().toISOString(),groups:INV.groups,inv:INV.list},null,1);
 async function invDown(at){const r=await fetch('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{Authorization:'Bearer '+at,'Dropbox-API-Arg':JSON.stringify({path:INVP})}});if(r.status===409)return null;if(!r.ok)throw new Error('inv '+r.status);const txt=await r.text();let rev=null;try{rev=JSON.parse(r.headers.get('Dropbox-API-Result')).rev}catch(e){}if(!rev){const m=await api(at,'files/get_metadata',{path:INVP});if(m.ok)rev=(await m.json()).rev}const o=JSON.parse(txt);return{list:o.inv||[],groups:o.groups||[],rev}}
-async function invPull(){if(!dbx||!dbx.rt||ibusy||iwt)return;ibusy=true;try{const at=await token();const f=await invDown(at);if(!f){ibusy=false;if(INV.list.length)invPush();return}if(f.rev!==INV.rev){INV.list=f.list;if(f.groups.length){INV.groups=f.groups;COMG=INV.groups;COM_APPLY=true}INV.rev=f.rev;INV.last=JSON.stringify({g:f.groups,i:f.list});invLocal();if(!edit)render()}}catch(e){}ibusy=false}
-async function invPush(){if(!dbx||!dbx.rt)return;ibusy=true;try{const at=await token();const sent=JSON.stringify({g:INV.groups,i:INV.list});const mode=INV.rev?{'.tag':'update',update:INV.rev}:{'.tag':'add'};
+async function invPull(){if(!dbx||!dbx.rt||ibusy||(iwt&&iready))return;if(!iready&&iwt){clearTimeout(iwt);iwt=null}ibusy=true;try{const at=await token();const f=await invDown(at);iready=true;if(!f){ibusy=false;invPush();return}if(f.rev!==INV.rev){INV.list=f.list;if(f.groups.length){INV.groups=f.groups;COMG=INV.groups;COM_APPLY=true}INV.rev=f.rev;INV.last=JSON.stringify({g:f.groups,i:f.list});invLocal();if(!edit)render()}}catch(e){}ibusy=false}
+async function invPush(){if(!dbx||!dbx.rt||!iready)return;ibusy=true;try{const at=await token();const sent=JSON.stringify({g:INV.groups,i:INV.list});const mode=INV.rev?{'.tag':'update',update:INV.rev}:{'.tag':'add'};
  const r=await fetch('https://content.dropboxapi.com/2/files/upload',{method:'POST',headers:{Authorization:'Bearer '+at,'Content-Type':'application/octet-stream','Dropbox-API-Arg':JSON.stringify({path:INVP,mode,autorename:false,mute:true})},body:invPack()});
- if(r.status===409){const f=await invDown(at);if(f){const b=INV.last?JSON.parse(INV.last):{g:f.groups,i:f.list},L=JSON.parse(sent);INV.list=m3(b.i,L.i,f.list,x=>x.id);INV.groups=f.groups.length?m3(b.g,L.g,f.groups,g=>g[0]):L.g;COMG=INV.groups;COM_APPLY=true;INV.rev=f.rev;INV.last=JSON.stringify({g:f.groups,i:f.list});invLocal();ibusy=false;if(!edit)render();return invPush()}}
+ if(r.status===409){const f=await invDown(at);if(f){const b=INV.last?JSON.parse(INV.last):JSON.parse(sent),L=JSON.parse(sent);INV.list=m3(b.i,L.i,f.list,x=>x.id);INV.groups=f.groups.length?m3(b.g,L.g,f.groups,g=>g[0]):L.g;COMG=INV.groups;COM_APPLY=true;INV.rev=f.rev;INV.last=JSON.stringify({g:f.groups,i:f.list});invLocal();ibusy=false;if(!edit)render();return invPush()}}
  else if(r.ok){INV.rev=(await r.json()).rev;INV.last=sent;invLocal()}}catch(e){}ibusy=false}
 function invChanged(msg){invLocal();toast(msg);clearTimeout(iwt);iwt=setTimeout(()=>{iwt=null;invPush()},700)}
 const acctName=a=>ACCTS[a]?ACCTS[a].n:'Senza conto';
@@ -671,6 +673,10 @@ $('main').addEventListener('click',ev=>{
  const dl=ev.target.closest('[data-del]');if(dl){snap('Spesa eliminata');rmMov(dl.dataset.del);render();return}
  const mb=ev.target.closest('.months button');if(mb){ui.m=+mb.dataset.m;render();return}
  if(ev.target.id==='addv'){openSheet(null,ui.m);return}
+ const dg=ev.target.closest('[data-delg]');if(dg){const g=dg.dataset.delg,gr=S.groups.find(x=>x[0]===g),here=S.cats.filter(c=>c.g===g).length;let there=0;for(const k in ACCTS){if(k===ACCT)continue;try{const o=JSON.parse(localStorage.getItem(ACCTS[k].key));there+=(o&&o.cats||[]).filter(c=>c.g===g).length}catch(e){}}
+  if(here||there){toast(here?`Prima sposta o elimina le ${here} voci di “${gr[1]}”`:`“${gr[1]}” ha ancora ${there} voci nell'altro conto: spostale prima da lì`);return}
+  if(!dg.classList.contains('arm')){dg.classList.add('arm');dg.textContent='Conferma';setTimeout(()=>{if(dg.isConnected){dg.classList.remove('arm');dg.textContent='Elimina'}},4000);return}
+  snap(`Categoria ${gr[1]} eliminata`);S.groups=S.groups.filter(x=>x[0]!==g);render();return}
  const eg=ev.target.closest('[data-editg]');if(eg){openGrpEdit(eg.dataset.editg);return}
  const ag=ev.target.closest('[data-addg]');if(ag){openSheet(null,0,ag.dataset.addg);return}
  const td=ev.target.closest('td.c');if(td){ui.m=+td.dataset.m;render();openSheet(td.dataset.id,ui.m);return}
@@ -713,7 +719,7 @@ $('acct').addEventListener('change',ev=>switchAcct(ev.target.value));
 const lastUps={};
 async function switchAcct(a){if(a===ui.acct||!ACCTS[a])return;close();if(wt){clearTimeout(wt);wt=null;await dbxUp()}
  if(dbx){dbxSave();dbx.rev=(dbx.revs||{})[a]||null}lastUps[ACCT]=lastUp;lastUp=lastUps[a]||null;
- ACCT=a;ui.acct=a;KEY=ACCTS[a].key;COM_APPLY=true;DBX.path=ACCTS[a].path;try{localStorage.setItem('conti-acct',a)}catch(e){}
+ ACCT=a;ui.acct=a;KEY=ACCTS[a].key;COM_APPLY=true;ready=false;DBX.path=ACCTS[a].path;try{localStorage.setItem('conti-acct',a)}catch(e){}
  let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}S=s&&s.cats&&s.mov&&s.groups?s:fresh();hydrate();hist=[];ui.q.c=null;ui.q.g='auto';
  render();yearOpts();scrollTo(0,0);toast(ACCTS[a].n);if(dbx&&dbx.rt){status('Dropbox · lettura…','');pull(true)}}
 function yearOpts(){const ys=new Set([yr(TODAY),YEAR]);for(const x of S.mov)ys.add(yr(x.d));for(const c of S.cats)for(const k in (c.y||{}))ys.add(+k);const lo=Math.min(...ys),hi=Math.max(...ys)+1;let o='';for(let y=lo;y<=hi;y++)o+=`<option value="${y}">${y}</option>`;$('yr').innerHTML=o;$('yr').value=YEAR}
@@ -734,7 +740,7 @@ $('sheet').addEventListener('click',async ev=>{const id=ev.target.id;
  if(id==='d-off'){dbx=null;dbxSave();close();status('Non collegato a Dropbox','');toast('Dropbox scollegato da questo browser')}
  if(id==='d-exp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pack()],{type:'application/json'}));a.download='conti correnti dati '+TODAY+'.json';document.body.appendChild(a);a.click();a.remove()}});
 $('sheet').addEventListener('change',async ev=>{if(ev.target.id!=='d-imp')return;const f=ev.target.files[0];if(!f)return;try{const txt=await f.text();snap('Dati importati');loadPacked(txt);close();render();yearOpts()}catch(e){hist.pop();toast('File non valido')}});
-const APPV='202612051632';let upShown=false;
+const APPV='202612051641';let upShown=false;
 async function checkUpdate(){if(upShown||location.protocol==='file:')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APPV){upShown=true;$('tmsg').textContent='Nuova versione dell\'app disponibile';$('undo').hidden=false;$('undo').textContent='Aggiorna';$('undo').onclick=()=>location.reload();$('toast').classList.add('on');clearTimeout(tt)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();invPull();checkUpdate()}});checkUpdate();
 status(dbx&&dbx.rt?'Dropbox · lettura…':'Non collegato a Dropbox','');
