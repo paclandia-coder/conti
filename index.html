@@ -384,6 +384,8 @@ function render(){
 /* ---------- Spesa: inserimento rapido ---------- */
 const pmOpts=sel=>PM.map(p=>`<option ${p===sel?'selected':''}>${p}</option>`).join('');
 function pmFor(cid){const own=S.mov.filter(x=>x.pm&&!x.x);const l=own.filter(x=>x.cat===cid).pop()||own.pop();return l?l.pm:'Carta di credito'}
+const catOptsNew=g=>catOpts(g)+'<option value="__new">+ Nuova voce…</option>';
+function newVis(){const nw=$('f-c').value==='__new';$('f-nw').hidden=!nw;$('f-sw').hidden=!(nw&&$('f-g').value==='auto');const c=cat($('f-c').value);if(c){edit.inc=c.d>0;for(const b of $('f-t').children)b.setAttribute('aria-pressed',(b.dataset.t==='1')===edit.inc)}if(nw)setTimeout(()=>$('f-n').focus(),30)}
 function catOpts(g){const cs=S.cats.filter(c=>c.g===g);if(g!=='auto')return cs.map(c=>`<option value="${c.id}">${esc(c.n)}</option>`).join('');return subsOf(cs).map(sb=>`<optgroup label="${esc(sb)}">`+cs.filter(c=>c.s===sb).map(c=>`<option value="${c.id}">${esc(sb===SUBAUTO?c.n:sb+' · '+c.n)}</option>`).join('')+'</optgroup>').join('')}
 function topChips(){const cnt={};for(const x of S.mov)if(!x.x)cnt[x.cat]=(cnt[x.cat]||0)+1;let ids=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,5);if(ids.length<3){const def=S.cats.filter(c=>(c.n==='Carburante'&&(c.s==='Clio'||c.s==='Rav4'))||c.n==='Satispay'||c.n==='Varie').map(c=>c.id);ids=[...new Set([...ids,...def])].slice(0,5)}return ids.map(cat).filter(Boolean)}
 function renderSpesa(){
@@ -392,7 +394,7 @@ function renderSpesa(){
  <div class="chips" id="chips">${topChips().map(c=>`<button type="button" data-chip="${c.id}">${esc(full(c))}</button>`).join('')}</div>
  <label class="fld">Conto corrente<select id="q-a"><option value="paolo">Conto Paolo</option><option value="pd">Conto Paolo-Daniela</option></select></label>
  <div class="two"><label class="fld">Categoria<select id="q-g">${S.groups.map(([k,n])=>`<option value="${k}" ${k===q.g?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
- <label class="fld">Tipologia spesa<select id="q-c">${catOpts(q.g)}</select></label></div>
+ <label class="fld">Tipologia spesa<select id="q-c">${catOptsNew(q.g)}</select></label></div><div id="q-nw" class="two" hidden><label class="fld">Nome nuova voce<input id="q-nn" placeholder="es. Palestra"></label><label class="fld" id="q-vw" ${q.g==='auto'?'':'hidden'}>Vettura<select id="q-vs">${subOpts()}</select></label></div>
  <div class="seg" id="q-t"><button type="button" data-t="0" aria-pressed="${!q.inc}">Uscita</button><button type="button" data-t="1" aria-pressed="${q.inc}">Entrata</button></div>
  <label class="amtin"><span hidden>Importo</span><input id="q-v" inputmode="decimal" placeholder="0,00" aria-label="Importo"><span>€</span></label>
  <div class="two"><label class="fld">Data<input type="date" id="q-d" value="${q.d}" min="${YEAR}-01-01" max="${YEAR}-12-31"></label><label class="fld">Pagamento<select id="q-p">${pmOpts(pmFor(q.c))}</select></label></div>${feeFld('q',pmFor(q.c),q.inc)}<label class="fld">Nota<input id="q-n" placeholder="facoltativa"></label>
@@ -545,15 +547,15 @@ function sheetMovs(){const c=cat(edit.id),list=S.mov.filter(x=>x.cat===c.id&&yr(
 function openSheet(id,m,g){
  const c=id?cat(id):null,e=c?c.m[m]:{p:null,k:false,t:''};
  const gg=c?c.g:(g||'vita'),inc=c?(e.p!=null?e.p>0:c.d>0):gg==='ent';edit={id,m,inc};
- $('sheet').innerHTML=`<div class="grab"></div><div class="sht"><h2>${c?esc(c.n):'Nuova voce'}</h2>${c?'<button type="button" class="mini" id="f-voce">Modifica voce</button>':''}</div><div class="mo">${c&&c.s?esc(c.s)+' · ':''}${MESI[m]} ${YEAR}</div>
- ${c?'':`<label class="fld">Nome<input id="f-n" required placeholder="es. Palestra"></label><label class="fld">Categoria<select id="f-g">${S.groups.map(([k,n])=>`<option value="${k}" ${k===gg?'selected':''}>${esc(n)}</option>`).join('')}</select></label><label class="fld" id="f-sw" ${gg==='auto'?'':'hidden'}>Vettura<select id="f-s">${subOpts()}</select></label>`}
+ $('sheet').innerHTML=`<div class="grab"></div><div class="sht"><h2>${c?esc(c.n):'Aggiungi voce al mese'}</h2>${c?'<button type="button" class="mini" id="f-voce">Modifica voce</button>':''}</div><div class="mo">${c&&c.s?esc(c.s)+' · ':''}${MESI[m]} ${YEAR}</div>
+ ${c?'':`<label class="fld">Categoria<select id="f-g">${S.groups.map(([k,n])=>`<option value="${k}" ${k===gg?'selected':''}>${esc(n)}</option>`).join('')}</select></label><label class="fld">Voce<select id="f-c">${catOptsNew(gg)}</select></label><div id="f-nw" class="two" ${S.cats.some(x=>x.g===gg)?'hidden':''}><label class="fld">Nome nuova voce<input id="f-n" placeholder="es. Palestra"></label><label class="fld" id="f-sw" ${gg==='auto'?'':'hidden'}>Vettura<select id="f-s">${subOpts()}</select></label></div>`}
  <div class="seg" id="f-t"><button type="button" data-t="0" aria-pressed="${!inc}">Uscita</button><button type="button" data-t="1" aria-pressed="${inc}">Entrata</button></div>
  <label class="fld">Preventivo €<input id="f-p" inputmode="decimal" value="${fa(e.p)}" placeholder="0,00"></label>
  ${c?`<div id="mv">${sheetMovs()}</div><label class="tg">Chiudi la partita anche se l'importo è diverso<input type="checkbox" id="f-k" ${e.k?'checked':''}></label>`:''}
  <label class="fld">Note<textarea id="f-note" rows="2" placeholder="es. scadenza, numero fattura">${esc(e.t||'')}</textarea></label>
  <label class="tg">Ripeti il preventivo fino a dicembre<input type="checkbox" id="f-r"></label>
  <div class="acts"><button type="button" id="f-x">Annulla</button><button type="submit" class="pri">Salva</button></div>`;
- openScrim();setTimeout(()=>($('f-n')||$('f-p')).focus({preventScroll:true}),60);
+ openScrim();if(c)setTimeout(()=>$('f-p').focus({preventScroll:true}),60);
 }
 function openGroup(){edit={mode:'grp',inc:false};
  $('sheet').innerHTML=`<div class="grab"></div><h2>Nuova categoria</h2><label class="fld">Nome della categoria<input id="g-n" required placeholder="es. Casa al mare"></label><label class="fld">Prima voce (facoltativa)<input id="g-v" placeholder="es. Affitto"></label><div class="seg" id="f-t"><button type="button" data-t="0" aria-pressed="true">Uscite</button><button type="button" data-t="1" aria-pressed="false">Entrate</button></div><p class="mute">Le altre voci le aggiungi dal tasto in fondo alla categoria.</p><div class="acts"><button type="button" id="f-x">Annulla</button><button type="submit" class="pri">Crea categoria</button></div>`;
@@ -584,7 +586,7 @@ $('sheet').addEventListener('click',ev=>{
  if(ev.target.id==='m-add'){try{const v=parse($('m-v').value),d=$('m-d').value||dayIn(edit.m);if(v==null){$('m-v').focus();return}if(yr(d)!==YEAR||mon(d)!==edit.m){toast(`La data deve essere in ${MESI[edit.m]}`);return}snap('Spesa aggiunta');const nx={id:nid(),cat:edit.id,d,v:v*(edit.inc?1:-1),t:$('m-n').value.trim()||(v===0?'chiusa a zero':''),pm:$('m-p').value};S.mov.push(nx);addFee(nx,'m');if(v===0){cat(edit.id).m[edit.m].k=true;if($('f-k'))$('f-k').checked=true}reindex();save();$('mv').innerHTML=sheetMovs()}catch(e){toast('Errore: '+e.message)}}
  const dl=ev.target.closest('[data-del]');if(dl){snap('Spesa eliminata');rmMov(dl.dataset.del);reindex();save();$('mv').innerHTML=sheetMovs();if($('f-k'))$('f-k').checked=cat(edit.id).m[edit.m].k}
 });
-$('sheet').addEventListener('change',ev=>{const i=ev.target;if(edit&&edit.merge&&/^v-/.test(i.id)){edit.merge=null;$('v-msg').hidden=true;$('sheet').querySelector('.pri').textContent='Salva'}if(i.id==='m-p')updFee('m');if(i.id==='mv-g'){$('mv-c').innerHTML=catOpts(i.value);const c=cat($('mv-c').value);if(c)for(const b of $('f-t').children)b.setAttribute('aria-pressed',(b.dataset.t==='1')===(c.d>0));edit.inc=c?c.d>0:edit.inc}if(i.id==='f-g')$('f-sw').hidden=i.value!=='auto';if(i.id==='v-g'){$('v-sw').hidden=i.value!=='auto';$('v-nw').hidden=i.value!=='auto'||$('v-s').value!=='__new'}if(i.id==='v-s')$('v-nw').hidden=i.value!=='__new'});
+$('sheet').addEventListener('change',ev=>{const i=ev.target;if(edit&&edit.merge&&/^v-/.test(i.id)){edit.merge=null;$('v-msg').hidden=true;$('sheet').querySelector('.pri').textContent='Salva'}if(i.id==='m-p')updFee('m');if(i.id==='mv-g'){$('mv-c').innerHTML=catOpts(i.value);const c=cat($('mv-c').value);if(c)for(const b of $('f-t').children)b.setAttribute('aria-pressed',(b.dataset.t==='1')===(c.d>0));edit.inc=c?c.d>0:edit.inc}if(i.id==='f-g'){$('f-c').innerHTML=catOptsNew(i.value);newVis()}if(i.id==='f-c')newVis();if(i.id==='v-g'){$('v-sw').hidden=i.value!=='auto';$('v-nw').hidden=i.value!=='auto'||$('v-s').value!=='__new'}if(i.id==='v-s')$('v-nw').hidden=i.value!=='__new'});
 $('sheet').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.closest('.mvadd')){ev.preventDefault();$('m-add').click()}});
 $('sheet').addEventListener('submit',ev=>{ev.preventDefault();if(!edit)return;
  if(edit.mode==='mov'){const x=S.mov.find(m=>m.id===edit.id),v=parse($('mv-v').value),d=$('mv-d').value;if(v==null){$('mv-v').focus();return}if(!d){$('mv-d').focus();return}const nc=cat($('mv-c').value);snap(`Spesa spostata su ${full(nc)}`);unzero(x.id);Object.assign(x,{cat:nc.id,v:v*(edit.inc?1:-1),d,pm:$('mv-p').value,t:$('mv-n').value.trim()});if(v===0&&yr(d)===YEAR)nc.m[mon(d)].k=true;const b=edit.back;close();render();if(b)openSheet(b.id,b.m);return}
@@ -596,6 +598,7 @@ $('sheet').addEventListener('submit',ev=>{ev.preventDefault();if(!edit)return;
    snap(`${c.n} unita a ${full(ex)}`);mergeInto(c,ex);ui.open.add('mese:'+g);ui.open.add('bud:'+g);close();render();return}
   snap(`${n} aggiornata`);const d=edit.inc?1:-1;if(d!==c.d){for(const e of c.m)if(e.p!=null)e.p=-e.p;c.d=d}c.n=n;if(c.g!==g){ui.open.add('bud:'+g)}c.g=g;c.s=s;close();render();return}
  const sg=edit.inc?1:-1,p=parse($('f-p').value);let c=edit.id?cat(edit.id):null;
+ if(!c&&$('f-c').value!=='__new'){const ex=cat($('f-c').value),m0=edit.m,e0=ex.m[m0];if(p!=null)e0.p=p*sg;const nt=$('f-note').value.trim();if(nt)e0.t=nt;if($('f-r').checked)for(let j=m0+1;j<12;j++)ex.m[j].p=e0.p;e0.sh=true;snap(`${full(ex)}: aperta per ${MESI[m0]}`);ui.open.add('mese:'+ex.g);close();render();openSheet(ex.id,m0);return}
  if(!c){const n=$('f-n').value.trim();if(!n){$('f-n').focus();return}{const g0=$('f-g').value,s0=g0==='auto'?$('f-s').value:'',ex=S.cats.find(x=>x.g===g0&&(x.s||'')===s0&&x.n.trim().toLowerCase()===n.toLowerCase());if(ex){const m0=edit.m;ex.m[m0].sh=true;ui.open.add('mese:'+g0);close();render();openSheet(ex.id,m0);toast(`“${full(ex)}” esiste già: ti ho aperto quella`);return}}snap('Voce aggiunta');const g=$('f-g').value;c={id:'n'+Date.now(),n,g,s:g==='auto'?$('f-s').value:'',d:sg,m:MESI.map(()=>({p:null,k:false,t:''}))};c.m[edit.m].sh=true;S.cats.push(c);ui.open.add('mese:'+g);ui.open.add('bud:'+g);ui.newId=c.id}else snap('Voce aggiornata');
  const e=c.m[edit.m];e.p=p==null?null:p*sg;if($('f-k'))e.k=$('f-k').checked;e.t=$('f-note').value.trim();
  if($('f-r').checked)for(let j=edit.m+1;j<12;j++)c.m[j].p=e.p;
@@ -633,16 +636,18 @@ $('main').addEventListener('change',ev=>{const i=ev.target;
  if(i.id==='q-a'){ui.acct=i.value;render();return}
  if(i.id==='q-p'){updFee('q');return}
  if(i.id==='q-g'){ui.q.g=i.value;ui.q.c=null;const v=$('q-v').value;renderSpesa();$('q-v').value=v;return}
- if(i.id==='q-c'){ui.q.c=i.value;const c=cat(i.value);ui.q.inc=c.d>0;$('q-p').value=pmFor(c.id);updFee('q');for(const b of $('q-t').children)b.setAttribute('aria-pressed',(b.dataset.t==='1')===ui.q.inc);qside();return}
+ if(i.id==='q-c'&&i.value==='__new'){$('q-nw').hidden=false;$('q-nn').focus();return}
+ if(i.id==='q-c'){$('q-nw').hidden=true;ui.q.c=i.value;const c=cat(i.value);ui.q.inc=c.d>0;$('q-p').value=pmFor(c.id);updFee('q');for(const b of $('q-t').children)b.setAttribute('aria-pressed',(b.dataset.t==='1')===ui.q.inc);qside();return}
  if(i.id==='q-d'){if(i.value&&yr(i.value)===YEAR){ui.q.d=i.value;qside()}else{i.value=ui.q.d;toast(`Per ora solo date del ${YEAR}`)}return}
  if(!i.matches('.mg input'))return;const c=cat(i.dataset.id),e=c.m[+i.dataset.m],v=parse(i.value);const sg=e.p!=null?Math.sign(e.p)||c.d:c.d;e.p=v==null?null:v*sg;i.value=fa(e.p);budTotals(c)});
 $('main').addEventListener('keydown',ev=>{const r=ev.target.closest&&ev.target.closest('.ivr');if(r&&ev.key==='Enter')openInv(r.dataset.inv)});
 $('sheet').addEventListener('input',ev=>{if(edit&&edit.merge&&ev.target.id==='v-n'){edit.merge=null;$('v-msg').hidden=true;$('sheet').querySelector('.pri').textContent='Salva'}if(/^i-(q|a|pv|v)$/.test(ev.target.id))ivCalc()});
 $('main').addEventListener('submit',ev=>{if(ev.target.id!=='q')return;ev.preventDefault();
  const v=parse($('q-v').value);if(v==null){$('q-v').focus();toast('Scrivi un importo (anche 0 per chiudere la partita)');return}
- const c=cat(ui.q.c),d=ui.q.d,val=v*(ui.q.inc?1:-1);
+ let c=cat(ui.q.c);if($('q-c').value==='__new'){const n=$('q-nn').value.trim();if(!n){$('q-nn').focus();toast('Scrivi il nome della nuova voce');return}const s0=ui.q.g==='auto'?$('q-vs').value:'';c=S.cats.find(x=>x.g===ui.q.g&&(x.s||'')===s0&&x.n.trim().toLowerCase()===n.toLowerCase());if(!c){c={id:'n'+Date.now(),n,g:ui.q.g,s:s0,d:ui.q.inc?1:-1,m:MESI.map(()=>({p:null,k:false,t:''}))};S.cats.push(c);hydrate()}ui.q.c=c.id}
+ const d=ui.q.d,val=v*(ui.q.inc?1:-1);
  snap(`Registrato: ${full(c)} ${eur(val,1)}`);const nx={id:nid(),cat:c.id,d,v:val,t:$('q-n').value.trim()||(v===0?'chiusa a zero':''),pm:$('q-p').value};S.mov.push(nx);addFee(nx,'q');if(v===0)c.m[mon(d)].k=true;
- reindex();save();$('q-v').value='';$('q-n').value='';$('chips').innerHTML=topChips().map(x=>`<button type="button" data-chip="${x.id}">${esc(full(x))}</button>`).join('');qside();$('q-v').blur()});
+ reindex();save();if(!$('q-nw').hidden){renderSpesa()}else{$('q-v').value='';$('q-n').value=''}$('chips').innerHTML=topChips().map(x=>`<button type="button" data-chip="${x.id}">${esc(full(x))}</button>`).join('');qside();$('q-v').blur()});
 $('undo').addEventListener('click',()=>{const h=hist.pop();if(h){S=JSON.parse(h);hydrate();if(edit&&$('mv')){reindex();$('mv').innerHTML=sheetMovs()}else render()}$('toast').classList.remove('on')});
 $('tabs').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;ui.v=b.dataset.v;render();scrollTo(0,0)});
 $('acct').addEventListener('change',ev=>{ui.acct=ev.target.value;render()});
@@ -664,7 +669,7 @@ $('sheet').addEventListener('click',async ev=>{const id=ev.target.id;
  if(id==='d-off'){dbx=null;dbxSave();close();status('Non collegato a Dropbox','');toast('Dropbox scollegato da questo browser')}
  if(id==='d-exp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pack()],{type:'application/json'}));a.download='conti correnti dati '+TODAY+'.json';document.body.appendChild(a);a.click();a.remove()}});
 $('sheet').addEventListener('change',async ev=>{if(ev.target.id!=='d-imp')return;const f=ev.target.files[0];if(!f)return;try{const txt=await f.text();snap('Dati importati');loadPacked(txt);close();render();yearOpts()}catch(e){hist.pop();toast('File non valido')}});
-const APPV='202612051110';let upShown=false;
+const APPV='202612051115';let upShown=false;
 async function checkUpdate(){if(upShown||location.protocol==='file:')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APPV){upShown=true;$('tmsg').textContent='Nuova versione dell\'app disponibile';$('undo').textContent='Aggiorna';$('undo').onclick=()=>location.reload();$('toast').classList.add('on');clearTimeout(tt)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();checkUpdate()}});checkUpdate();
 status(dbx&&dbx.rt?'Dropbox · lettura…':'Non collegato a Dropbox','');
