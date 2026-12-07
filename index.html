@@ -316,6 +316,8 @@ tr.yg.gin td,tr.yg.gin td:first-child{background:var(--grnk)}
 .ytab td.cur,.ytab th.cur{outline:0}
 .ytab thead th.cur{background:var(--acc);color:#fff}
 .ytab th:first-child,.ytab td:first-child{max-width:230px;min-width:190px}
+@media(min-width:900px){body[data-v=anno] main,body[data-v=anno] .hrow{max-width:1460px}}
+@media(min-width:900px) and (max-width:1459px){.ytab{font-size:12px}.ytab th,.ytab td{padding:7px 4px}.ytab th:first-child,.ytab td:first-child{min-width:150px;max-width:180px}.ytab tbody:not(.ysum) tr:not(.yg):not(.s) td:first-child{padding-left:22px}}
 @media(max-width:600px){.ytab th:first-child,.ytab td:first-child{max-width:150px;min-width:130px}}
 </style>
 </head>
@@ -429,6 +431,7 @@ const subsOf=cs=>{const o=[];for(const c of cs)if(!o.includes(c.s))o.push(c.s);r
 function render(){
  hydrate();reindex();$('yr').value=YEAR;$('acct').value=ui.acct;
  for(const b of $('tabs').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===ui.v);
+ document.body.dataset.v=ui.v;
  ({spesa:renderSpesa,mese:renderMese,budget:renderBudget,anno:renderAnno,inv:renderInv})[ui.v]();save();
 }
 /* ---------- Spesa: inserimento rapido ---------- */
@@ -772,7 +775,7 @@ $('sheet').addEventListener('click',async ev=>{const id=ev.target.id;
  if(id==='d-off'){dbx=null;dbxSave();close();status('Non collegato a Dropbox','');toast('Dropbox scollegato da questo browser')}
  if(id==='d-exp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pack()],{type:'application/json'}));a.download='conti correnti dati '+TODAY+'.json';document.body.appendChild(a);a.click();a.remove()}});
 $('sheet').addEventListener('change',async ev=>{if(ev.target.id!=='d-imp')return;const f=ev.target.files[0];if(!f)return;try{const txt=await f.text();snap('Dati importati');loadPacked(txt);close();render();yearOpts()}catch(e){hist.pop();toast('File non valido')}});
-const APPV='202612061130';let upShown=false;
+const APPV='202612070959';let upShown=false;
 async function checkUpdate(){if(upShown||location.protocol==='file:')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APPV){upShown=true;$('tmsg').textContent='Nuova versione dell\'app disponibile';$('undo').hidden=false;$('undo').textContent='Aggiorna';$('undo').onclick=()=>location.reload();$('toast').classList.add('on');clearTimeout(tt)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();invPull();checkUpdate()}});checkUpdate();
 status(dbx&&dbx.rt?'Dropbox · lettura…':'Non collegato a Dropbox','');
