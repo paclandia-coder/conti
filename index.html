@@ -331,6 +331,9 @@ body.dragon{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .shb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .gi{display:grid;gap:10px;border:1px solid var(--azline);background:var(--az);border-radius:14px;padding:6px 14px 12px}
 .gi .mute{margin:0;font-size:13px}
+#q-gw,#m-gw,#mv-gw{grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#q-gw[hidden],#m-gw[hidden],#mv-gw[hidden]{display:none}
+#q-gw .fld>span,#m-gw .fld>span,#mv-gw .fld>span{white-space:nowrap}
 
 .ytab{font-size:13px}
 .ytab thead th{position:sticky;top:0;z-index:2}
@@ -967,7 +970,7 @@ $('sheet').addEventListener('click',async ev=>{const id=ev.target.id;
  if(id==='k-go'){const w=window.open('about:blank','_blank');const url=await startAuth();if(w)w.location=url;else location.href=url;$('k-step2').hidden=false;setTimeout(()=>$('k-code').focus(),300)}
  if(id==='k-ok'){const c=$('k-code').value.trim();if(!c){$('k-code').focus();return}ev.target.disabled=true;try{const r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',body:new URLSearchParams({code:c,grant_type:'authorization_code',code_verifier:pkce,client_id:DBX.key})});if(!r.ok)throw new Error('code');const j=await r.json();$('k-key').value=j.refresh_token;$('k-out').hidden=false;$('k-step2').hidden=true}catch(e){ev.target.disabled=false;toast('Codice non valido o scaduto: riprova dal punto 1')}}
  if(id==='k-copy'){try{await navigator.clipboard.writeText($('k-key').value);toast('Chiave copiata')}catch(e){$('k-key').select();toast('Seleziona e copia la chiave')}}});
-const APPV='202612071830';let upShown=false;
+const APPV='202612071840';let upShown=false;
 async function checkUpdate(){if(upShown||location.protocol==='file:')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APPV){upShown=true;$('tmsg').textContent='Nuova versione dell\'app disponibile';$('undo').hidden=false;$('undo').textContent='Aggiorna';$('undo').onclick=()=>location.reload();$('toast').classList.add('on');clearTimeout(tt)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();invPull();ragPull();checkUpdate()}});checkUpdate();
 status(dbx&&dbx.rt?'Dropbox · lettura…':'Non collegato a Dropbox','');
