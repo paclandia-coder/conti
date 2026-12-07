@@ -331,6 +331,9 @@ body.dragon{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .shb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .gi{display:grid;gap:10px;border:1px solid var(--azline);background:var(--az);border-radius:14px;padding:6px 14px 12px}
 .gi .mute{margin:0;font-size:13px}
+#q-gw,#m-gw,#mv-gw{grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#q-gw[hidden],#m-gw[hidden],#mv-gw[hidden]{display:none}
+#q-gw .fld>span,#m-gw .fld>span,#mv-gw .fld>span{white-space:nowrap}
 
 .ytab{font-size:13px}
 .ytab thead th{position:sticky;top:0;z-index:2}
@@ -392,7 +395,7 @@ main{max-width:560px;padding-bottom:60px}
 <script>
 {
 /* indirizzo del Worker Cloudflare */
-const WORKER_DEF='';
+const WORKER_DEF='https://spese-conti.paclandia.workers.dev';
 const MESI=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
