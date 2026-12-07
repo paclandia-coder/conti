@@ -606,12 +606,16 @@ const RD={};let rdBusy=false;
 function rdLocal(k){try{const o=JSON.parse(localStorage.getItem(ACCTS[k].key));return o&&o.cats?{cats:o.cats,mov:o.mov||[],src:'copia di questo browser'}:null}catch(e){return null}}
 function rdGet(k){if(k===ACCT)return{cats:S.cats,mov:S.mov,src:''};return RD[k]||rdLocal(k)||{cats:[],mov:[],src:'nessun dato'}}
 async function riepPull(){if(rdBusy||!dbx)return;rdBusy=true;try{const at=await token();for(const [k,a] of Object.entries(ACCTS)){if(k===ACCT)continue;const r=await fetch('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{Authorization:'Bearer '+at,'Dropbox-API-Arg':JSON.stringify({path:a.path})}});if(!r.ok)continue;const o=JSON.parse(await r.text()),d=o&&o.dati;if(d&&d.cats)RD[k]={cats:d.cats,mov:d.mov||[],src:'Dropbox, '+new Date().toTimeString().slice(0,5)}}}catch(e){}rdBusy=false;if(ui.v==='riep')render()}
-function riepItems(){const R=ui.r,A=R.acc.filter(k=>ACCTS[k]),multi=A.length>1,inR=m=>m>=R.f&&m<=R.t,out=[];let excl=0;
- for(const k of A){const d=rdGet(k),byCat={};for(const x of d.mov){if(yr(x.d)!==YEAR)continue;(byCat[x.cat]=byCat[x.cat]||[]).push(x)}
-  for(const c of d.cats){if(c.g==='ini')continue;const ys=(c.y&&c.y[YEAR])||[],ms=byCat[c.id]||[];let lastGa='';for(const x of ms)if(x.ga)lastGa=x.ga;
-   const link=multi&&c.g==='gir'&&lastGa&&A.includes(lastGa);let prev=0,cons=0,ok=0,part=0,tot=0;
-   for(let m=R.f;m<=R.t;m++){const e=ys[m]||{},mm=ms.filter(x=>mon(x.d)===m),keep=mm.filter(x=>!(multi&&x.ga&&A.includes(x.ga)));excl+=mm.length-keep.length;
-    const cv=keep.length?keep.reduce((a,x)=>a+x.v,0):null,p=link?null:(e.p??null);if(p!=null)prev+=p;if(cv!=null)cons+=cv;
+function riepItems(){const R=ui.r,A=R.acc.filter(k=>ACCTS[k]),multi=A.length>1,out=[];let excl=0;
+ /* giroconti tra i conti scelti: esclusi quelli segnati e la loro controparte nell'altro conto (stesso mese, importo opposto) */
+ const D={},gcat={},X=new Set();for(const k of A){D[k]=rdGet(k);gcat[k]=new Set(D[k].cats.filter(c=>c.g==='gir').map(c=>c.id))}
+ if(multi){const want={};for(const k of A)for(const x of D[k].mov)if(yr(x.d)===YEAR&&x.ga&&x.ga!==k&&A.includes(x.ga)){X.add(x);const kk=x.ga+'|'+x.d.slice(0,7)+'|'+(-x.v).toFixed(2);want[kk]=(want[kk]||0)+1}
+  for(const k of A)for(const x of D[k].mov){if(X.has(x)||yr(x.d)!==YEAR||!gcat[k].has(x.cat))continue;const kk=k+'|'+x.d.slice(0,7)+'|'+x.v.toFixed(2);if(want[kk]>0){want[kk]--;X.add(x)}}}
+ for(const k of A){const d=D[k],byCat={};for(const x of d.mov){if(yr(x.d)!==YEAR)continue;(byCat[x.cat]=byCat[x.cat]||[]).push(x)}
+  for(const c of d.cats){if(c.g==='ini')continue;const ys=(c.y&&c.y[YEAR])||[],ms=byCat[c.id]||[];
+   const link=multi&&c.g==='gir'&&ms.length>0&&ms.every(x=>X.has(x));let prev=0,cons=0,ok=0,part=0,tot=0;
+   for(let m=R.f;m<=R.t;m++){const e=ys[m]||{},mm=ms.filter(x=>mon(x.d)===m),keep=mm.filter(x=>!X.has(x));excl+=mm.length-keep.length;
+    const cv=keep.length?keep.reduce((a,x)=>a+x.v,0):null,xs=mm.reduce((a,x)=>a+(X.has(x)?x.v:0),0),p=link?null:e.p==null?null:e.p-xs;/* dal preventivo si toglie la parte di giroconto tra i conti */if(p!=null)prev+=p;if(cv!=null)cons+=cv;
     if(p!=null||cv!=null){tot++;if(e.k||(cv!=null&&p!=null&&Math.abs(cv-p)<.005))ok++;else if(cv!=null)part++}}
    if(tot)out.push({k,c,prev,cons,ok,part,tot})}}
  return{items:out,excl,multi,A}}
@@ -917,7 +921,7 @@ $('sheet').addEventListener('click',async ev=>{const id=ev.target.id;
  if(id==='d-off'){dbx=null;dbxSave();close();status('Non collegato a Dropbox','');toast('Dropbox scollegato da questo browser')}
  if(id==='d-exp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pack()],{type:'application/json'}));a.download='conti correnti dati '+TODAY+'.json';document.body.appendChild(a);a.click();a.remove()}});
 $('sheet').addEventListener('change',async ev=>{if(ev.target.id!=='d-imp')return;const f=ev.target.files[0];if(!f)return;try{const txt=await f.text();snap('Dati importati');loadPacked(txt);close();render();yearOpts()}catch(e){hist.pop();toast('File non valido')}});
-const APPV='202612071615';let upShown=false;
+const APPV='202612071620';let upShown=false;
 async function checkUpdate(){if(upShown||location.protocol==='file:')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APPV){upShown=true;$('tmsg').textContent='Nuova versione dell\'app disponibile';$('undo').hidden=false;$('undo').textContent='Aggiorna';$('undo').onclick=()=>location.reload();$('toast').classList.add('on');clearTimeout(tt)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();invPull();checkUpdate()}});checkUpdate();
 status(dbx&&dbx.rt?'Dropbox · lettura…':'Non collegato a Dropbox','');
