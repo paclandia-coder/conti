@@ -447,7 +447,7 @@ function renderSpesa(){
  <div class="chips" id="chips">${topChips().map(c=>`<button type="button" data-chip="${c.id}">${esc(full(c))}</button>`).join('')}</div>
  <label class="fld">Conto corrente<select id="q-a"><option value="paolo">Conto Paolo</option><option value="pd">Conto Paolo-Daniela</option></select></label>
  <div class="two"><label class="fld">Categoria<select id="q-g">${S.groups.map(([k,n])=>`<option value="${k}" ${k===q.g?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
- <label class="fld">Tipologia spesa<select id="q-c">${catOptsNew(q.g)}</select></label></div><div id="q-nw" class="two" hidden><label class="fld">Nome nuova voce<input id="q-nn" placeholder="es. Palestra"></label><label class="fld" id="q-vw" ${q.g==='auto'?'':'hidden'}>Vettura<select id="q-vs">${subOpts()}</select></label></div>
+ <label class="fld">Tipologia spesa<select id="q-c">${catOptsNew(q.g)}</select></label></div><div id="q-nw" class="two" hidden><label class="fld">Nome nuova voce<input id="q-nn" placeholder="es. Palestra"></label><label class="fld" id="q-vw" ${q.g==='auto'?'':'hidden'}>Sottocategoria<select id="q-vs">${subOpts()}</select></label></div>
  <div class="seg" id="q-t"><button type="button" data-t="0" aria-pressed="${!q.inc}">Uscita</button><button type="button" data-t="1" aria-pressed="${q.inc}">Entrata</button></div>
  <label class="amtin"><span hidden>Importo</span><input id="q-v" inputmode="decimal" placeholder="0,00" aria-label="Importo"><span>€</span></label>
  <div class="two"><label class="fld">Data<input type="date" id="q-d" value="${q.d}" min="${YEAR}-01-01" max="${YEAR}-12-31"></label><label class="fld">Pagamento<select id="q-p">${pmOpts(pmFor(q.c))}</select></label></div>${feeFld('q',pmFor(q.c),q.inc)}<label class="fld">Nota<input id="q-n" placeholder="facoltativa"></label>
@@ -625,8 +625,8 @@ function sheetMovs(){const c=cat(edit.id),list=S.mov.filter(x=>x.cat===c.id&&yr(
 function openSheet(id,m,g){
  const c=id?cat(id):null,e=c?c.m[m]:{p:null,k:false,t:''};
  const gg=c?c.g:(g||'vita'),inc=c?(e.p!=null?e.p>0:c.d>0):gg==='ent';edit={id,m,inc};
- $('sheet').innerHTML=`<div class="grab"></div><div class="sht"><h2>${c?esc(c.n):'Aggiungi voce al mese'}</h2>${c?'<button type="button" class="mini" id="f-voce">Modifica voce</button>':''}</div><div class="mo">${c&&c.s?esc(c.s)+' · ':''}${MESI[m]} ${YEAR}</div>
- ${c?'':`<label class="fld">Categoria<select id="f-g">${S.groups.map(([k,n])=>`<option value="${k}" ${k===gg?'selected':''}>${esc(n)}</option>`).join('')}</select></label><label class="fld">Voce<select id="f-c">${catOptsNew(gg)}</select></label><div id="f-nw" class="two" ${S.cats.some(x=>x.g===gg)?'hidden':''}><label class="fld">Nome nuova voce<input id="f-n" placeholder="es. Palestra"></label><label class="fld" id="f-sw" ${gg==='auto'?'':'hidden'}>Vettura<select id="f-s">${subOpts()}</select></label></div>`}
+ $('sheet').innerHTML=`<div class="grab"></div><div class="sht"><h2>${c?esc(c.n):ui.v==='budget'?'Nuova voce':'Aggiungi voce al mese'}</h2>${c?'<button type="button" class="mini" id="f-voce">Modifica voce</button>':''}</div><div class="mo">${c&&c.s?esc(c.s)+' · ':''}${MESI[m]} ${YEAR}</div>
+ ${c?'':`<label class="fld">Categoria<select id="f-g">${S.groups.map(([k,n])=>`<option value="${k}" ${k===gg?'selected':''}>${esc(n)}</option>`).join('')}</select></label><label class="fld">Voce<select id="f-c">${catOptsNew(gg)}</select></label><div id="f-nw" class="two" ${S.cats.some(x=>x.g===gg)?'hidden':''}><label class="fld">Nome nuova voce<input id="f-n" placeholder="es. Palestra"></label><label class="fld" id="f-sw" ${gg==='auto'?'':'hidden'}>Sottocategoria<select id="f-s">${subOpts()}</select></label></div>`}
  <div class="seg" id="f-t"><button type="button" data-t="0" aria-pressed="${!inc}">Uscita</button><button type="button" data-t="1" aria-pressed="${inc}">Entrata</button></div>
  <label class="fld">Preventivo €<input id="f-p" inputmode="decimal" value="${fa(e.p)}" placeholder="0,00"></label>
  ${c?`<div id="mv">${sheetMovs()}</div><label class="tg">Chiudi la partita anche se l'importo è diverso<input type="checkbox" id="f-k" ${e.k?'checked':''}></label>`:''}
@@ -641,7 +641,7 @@ function openGrpEdit(g){const gr=S.groups.find(x=>x[0]===g);if(!gr)return;const 
 function openGroup(){edit={mode:'grp',inc:false};
  $('sheet').innerHTML=`<div class="grab"></div><h2>Nuova categoria</h2><label class="fld">Nome della categoria<input id="g-n" required placeholder="es. Casa al mare"></label><label class="fld">Prima voce (facoltativa)<input id="g-v" placeholder="es. Affitto"></label><div class="seg" id="f-t"><button type="button" data-t="0" aria-pressed="true">Uscite</button><button type="button" data-t="1" aria-pressed="false">Entrate</button></div><p class="mute">Le altre voci le aggiungi dal tasto in fondo alla categoria.</p><div class="acts"><button type="button" id="f-x">Annulla</button><button type="submit" class="pri">Crea categoria</button></div>`;
  openScrim();setTimeout(()=>$('g-n').focus({preventScroll:true}),60)}
-function vehSel(cur){const o=subsOf(S.cats.filter(c=>c.g==='auto'));return o.map(s=>`<option ${s===cur?'selected':''}>${esc(s)}</option>`).join('')+'<option value="__new">+ Nuova vettura…</option>'}
+function vehSel(cur){const o=subsOf(S.cats.filter(c=>c.g==='auto'));return o.map(s=>`<option ${s===cur?'selected':''}>${esc(s)}</option>`).join('')+'<option value="__new">+ Nuova sottocategoria…</option>'}
 function mergeInto(src,dst){for(const x of S.mov)if(x.cat===src.id)x.cat=dst.id;src.y=src.y||{};dst.y=dst.y||{};
  for(const y in src.y){const a=src.y[y],b=dst.y[y]||(dst.y[y]=blank());a.forEach((e,i)=>{const o=b[i];if(e.p!=null)o.p=o.p==null?e.p:Math.round((o.p+e.p)*100)/100;if(e.k)o.k=true;if(e.sh)o.sh=true;if(e.t&&!(o.t||'').includes(e.t))o.t=((o.t||'')+' '+e.t).trim()})}
  S.cats=S.cats.filter(x=>x.id!==src.id);dst.m=dst.y[YEAR]}
@@ -649,8 +649,8 @@ function openVoce(id){const c=cat(id);edit={mode:'voce',id,inc:c.d>0,del:false};
  $('sheet').innerHTML=`<div class="grab"></div><h2>${esc(c.n)}</h2><div class="mo">${esc(full(c))} · ${eur(ptot(c),1)} a budget${nm?` · ${nm} spese registrate`:''}</div>
  <p class="mute">Le modifiche valgono per tutti i mesi e gli anni. Eliminando la voce si cancellano anche le sue spese registrate.</p><label class="fld">Nome della voce<input id="v-n" value="${esc(c.n)}" required></label>
  <label class="fld">Categoria<select id="v-g">${S.groups.map(([k,n])=>`<option value="${k}" ${k===c.g?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
- <label class="fld" id="v-sw" ${c.g==='auto'?'':'hidden'}>Vettura<select id="v-s">${vehSel(c.s)}</select></label>
- <label class="fld" id="v-nw" hidden>Nome nuova vettura<input id="v-nv" placeholder="es. Panda"></label>
+ <label class="fld" id="v-sw" ${c.g==='auto'?'':'hidden'}>Sottocategoria<select id="v-s">${vehSel(c.s)}</select></label>
+ <label class="fld" id="v-nw" hidden>Nome nuova sottocategoria<input id="v-nv" placeholder="es. Panda"></label>
  <div class="seg" id="f-t"><button type="button" data-t="0" aria-pressed="${c.d<0}">Uscita</button><button type="button" data-t="1" aria-pressed="${c.d>0}">Entrata</button></div>
  <p class="mute" id="v-msg" hidden style="color:var(--over)"></p><div class="acts three"><button type="button" id="v-del" class="danger">Elimina</button><button type="button" id="f-x">Annulla</button><button type="submit" class="pri">Salva</button></div>`;
  openScrim()}
@@ -775,7 +775,7 @@ $('sheet').addEventListener('click',async ev=>{const id=ev.target.id;
  if(id==='d-off'){dbx=null;dbxSave();close();status('Non collegato a Dropbox','');toast('Dropbox scollegato da questo browser')}
  if(id==='d-exp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pack()],{type:'application/json'}));a.download='conti correnti dati '+TODAY+'.json';document.body.appendChild(a);a.click();a.remove()}});
 $('sheet').addEventListener('change',async ev=>{if(ev.target.id!=='d-imp')return;const f=ev.target.files[0];if(!f)return;try{const txt=await f.text();snap('Dati importati');loadPacked(txt);close();render();yearOpts()}catch(e){hist.pop();toast('File non valido')}});
-const APPV='202612070959';let upShown=false;
+const APPV='202612071020';let upShown=false;
 async function checkUpdate(){if(upShown||location.protocol==='file:')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APPV){upShown=true;$('tmsg').textContent='Nuova versione dell\'app disponibile';$('undo').hidden=false;$('undo').textContent='Aggiorna';$('undo').onclick=()=>location.reload();$('toast').classList.add('on');clearTimeout(tt)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();invPull();checkUpdate()}});checkUpdate();
 status(dbx&&dbx.rt?'Dropbox · lettura…':'Non collegato a Dropbox','');
