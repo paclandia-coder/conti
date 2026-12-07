@@ -382,7 +382,9 @@ main{max-width:560px;padding-bottom:60px}
 .stb{font-size:12px;font-weight:600;border-radius:10px;padding:1px 8px;margin-right:4px;white-space:nowrap}
 .stb.attesa{background:#fff1d6;color:#8a5a00}
 .stb.approvata{background:var(--grn);color:var(--good)}
-.stb.scartata{background:var(--soft);color:var(--mute);text-decoration:line-through}
+.stb.scartata{background:#fde3df;color:#b3261e}
+.qi.scartata .nm,.qi.scartata b.num{color:var(--mute)}
+.qi.scartata b.num{text-decoration:line-through}
 .qi{cursor:default}
 .msg{border-radius:14px;padding:12px 14px;font-size:15px}
 .msg.err{background:#fde8e4;color:#8f2a17}
@@ -445,7 +447,7 @@ function render(){$('hname').textContent='Ciao '+ME.u;$('out').hidden=false;
  $('q-c').value=q.c&&capsOf(q.g).some(c=>c.id===q.c)?q.c:'';lista()}
 
 function lista(){const el=$('ql');if(!el)return;
- el.innerHTML='<h3>Le tue ultime spese</h3>'+(MIE.length?MIE.map(x=>`<div class="qi"><time datetime="${x.d}">${dshort(x.d)}</time><span><span class="nm">${esc(x.cap||'Capitolo da scegliere')}</span><span class="sub"><span class="stb ${x.stato}">${x.stato==='attesa'?'in attesa':x.stato}</span>${x.t?' '+esc(x.t):''}</span></span><b class="num">${eur(x.v)}</b>${x.stato==='attesa'?`<button type="button" class="del" data-an="${esc(x.id)}" aria-label="Annulla questa spesa">×</button>`:'<span></span>'}</div>`).join(''):'<p class="mute">Le spese che registri compariranno qui.</p>')}
+ el.innerHTML='<h3>Le tue ultime spese</h3>'+(MIE.length?MIE.map(x=>`<div class="qi ${x.stato}"><time datetime="${x.d}">${dshort(x.d)}</time><span><span class="nm">${esc(x.cap||'Capitolo da scegliere')}</span><span class="sub"><span class="stb ${x.stato}">${x.stato==='attesa'?'in attesa':x.stato==='scartata'?'scartata da Paolo':x.stato==='approvata'?'approvata da Paolo':x.stato}</span>${x.t?' '+esc(x.t):''}</span></span><b class="num">${eur(x.v)}</b>${x.stato==='attesa'?`<button type="button" class="del" data-an="${esc(x.id)}" aria-label="Annulla questa spesa">×</button>`:'<span></span>'}</div>`).join(''):'<p class="mute">Le spese che registri compariranno qui.</p>')}
 
 async function start(){
  if(!ME||!ME.u||!ME.k){login();return}
