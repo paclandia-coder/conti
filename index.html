@@ -258,6 +258,37 @@ td.p{background:repeating-linear-gradient(135deg,var(--az) 0 6px,transparent 6px
 .ivs.soon{color:var(--acc);font-weight:600}
 .ivt{font-size:15px;margin:24px 4px 8px}
 @media(max-width:899px){nav.tabs button{font-size:11px}}
+.rflt{display:grid;gap:10px;margin:0 0 14px}
+.rf{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:10px}
+.rf>span{font-size:13px;color:var(--mute);font-weight:600}
+.rch{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rch button{border:1px solid var(--azline);background:var(--bg);border-radius:20px;min-height:36px;padding:0 14px;font-size:14px;font-weight:500}
+.rch button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.rsel{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
+.rsel select{min-height:36px;border:1px solid var(--azline);border-radius:10px;background:var(--bg);padding:0 8px;font:inherit;color:var(--ink)}
+.rinfo{color:var(--acc);font-weight:600}
+.rsrc{font-size:13px;color:var(--mute);margin:0 0 6px}
+.ytab.rtab{width:100%;min-width:0}
+.rtab td:first-child{white-space:normal;overflow:visible;text-overflow:clip}
+.rtab th:not(:first-child),.rtab td:not(:first-child){text-align:right;white-space:nowrap}
+.ytab.rtab th:first-child,.ytab.rtab td:first-child{min-width:220px;max-width:none;width:auto}
+.rtab td:first-child small{color:var(--mute);font-weight:400;margin-left:8px;font-size:12px}
+.rtab tr.rx{cursor:pointer}
+.rtab tr.rx .chev{display:inline-block;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);margin-right:10px;transition:transform .15s}
+.rtab tr.rx[aria-expanded=true] .chev{transform:rotate(45deg)}
+.rtab tr.rl1 td{background:color-mix(in srgb,var(--az) 55%,var(--bg))}
+.rtab td.neg{color:var(--over)}
+.rbar{width:210px}
+.rbw{display:flex;align-items:center;gap:10px;justify-content:flex-end}
+.rpb{position:relative;flex:1;height:8px;border-radius:4px;background:var(--line);min-width:80px}
+.rpb>span{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:#9cc0e2}
+.rpb>span.part{background:var(--sky)}.rpb>span.ok{background:var(--acc)}
+.rpb>i{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--deep);opacity:.5}
+.rpc{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);min-width:52px;justify-content:flex-end}
+.rpc .dot{width:12px;height:12px}
+.rpm{display:none}
+@media(max-width:700px){.rf{grid-template-columns:1fr;gap:4px}.rdif{display:none}.rbar{width:auto}.rpb{display:none}.ytab.rtab th:first-child,.ytab.rtab td:first-child{min-width:0}.rprev{display:none}.rpm{display:block;font-size:11px;color:var(--mute);font-weight:400}.rtab td:first-child small{display:block;margin:2px 0 0}.rtab td{font-size:13px}.rtab td,.rtab th{padding-left:6px;padding-right:6px}}
+
 
 .ivr{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));gap:12px;align-items:center;border:1px solid var(--line);border-radius:16px;background:var(--bg);padding:12px 16px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .ivr:hover,.ivr:focus-visible{border-color:var(--azline)}
@@ -339,6 +370,7 @@ tr.yg.gin td,tr.yg.gin td:first-child{background:var(--grnk)}
    <button id="t-mese" data-v="mese" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Mese</button>
    <button id="t-budget" data-v="budget" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Budget</button>
    <button id="t-anno" data-v="anno" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16M15 4v16"/></svg>Anno</button>
+   <button id="t-riep" data-v="riep" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>Riepilogo</button>
    <button id="t-inv" data-v="inv" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Investimenti</button>
   </nav>
  </div>
@@ -444,7 +476,7 @@ function render(){
  hydrate();reindex();$('yr').value=YEAR;$('acct').value=ui.acct;
  for(const b of $('tabs').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===ui.v);
  document.body.dataset.v=ui.v;
- ({spesa:renderSpesa,mese:renderMese,budget:renderBudget,anno:renderAnno,inv:renderInv})[ui.v]();save();
+ ({spesa:renderSpesa,mese:renderMese,budget:renderBudget,anno:renderAnno,riep:renderRiep,inv:renderInv})[ui.v]();save();
 }
 /* ---------- Spesa: inserimento rapido ---------- */
 const pmOpts=sel=>PM.map(p=>`<option ${p===sel?'selected':''}>${p}</option>`).join('');
@@ -569,6 +601,53 @@ function renderAnno(){
  h+='</tbody></table></div>';
  $('main').innerHTML=h;
 }
+/* ---------- Riepilogo (sola lettura, più conti insieme) ---------- */
+const RD={};let rdBusy=false;
+function rdLocal(k){try{const o=JSON.parse(localStorage.getItem(ACCTS[k].key));return o&&o.cats?{cats:o.cats,mov:o.mov||[],src:'copia di questo browser'}:null}catch(e){return null}}
+function rdGet(k){if(k===ACCT)return{cats:S.cats,mov:S.mov,src:''};return RD[k]||rdLocal(k)||{cats:[],mov:[],src:'nessun dato'}}
+async function riepPull(){if(rdBusy||!dbx)return;rdBusy=true;try{const at=await token();for(const [k,a] of Object.entries(ACCTS)){if(k===ACCT)continue;const r=await fetch('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{Authorization:'Bearer '+at,'Dropbox-API-Arg':JSON.stringify({path:a.path})}});if(!r.ok)continue;const o=JSON.parse(await r.text()),d=o&&o.dati;if(d&&d.cats)RD[k]={cats:d.cats,mov:d.mov||[],src:'Dropbox, '+new Date().toTimeString().slice(0,5)}}}catch(e){}rdBusy=false;if(ui.v==='riep')render()}
+function riepItems(){const R=ui.r,A=R.acc.filter(k=>ACCTS[k]),multi=A.length>1,inR=m=>m>=R.f&&m<=R.t,out=[];let excl=0;
+ for(const k of A){const d=rdGet(k),byCat={};for(const x of d.mov){if(yr(x.d)!==YEAR)continue;(byCat[x.cat]=byCat[x.cat]||[]).push(x)}
+  for(const c of d.cats){if(c.g==='ini')continue;const ys=(c.y&&c.y[YEAR])||[],ms=byCat[c.id]||[];let lastGa='';for(const x of ms)if(x.ga)lastGa=x.ga;
+   const link=multi&&c.g==='gir'&&lastGa&&A.includes(lastGa);let prev=0,cons=0,ok=0,part=0,tot=0;
+   for(let m=R.f;m<=R.t;m++){const e=ys[m]||{},mm=ms.filter(x=>mon(x.d)===m),keep=mm.filter(x=>!(multi&&x.ga&&A.includes(x.ga)));excl+=mm.length-keep.length;
+    const cv=keep.length?keep.reduce((a,x)=>a+x.v,0):null,p=link?null:(e.p??null);if(p!=null)prev+=p;if(cv!=null)cons+=cv;
+    if(p!=null||cv!=null){tot++;if(e.k||(cv!=null&&p!=null&&Math.abs(cv-p)<.005))ok++;else if(cv!=null)part++}}
+   if(tot)out.push({k,c,prev,cons,ok,part,tot})}}
+ return{items:out,excl,multi,A}}
+function riepTree(items,multi){const mode=ui.r.mode,gn=g=>(S.groups.find(x=>x[0]===g)||[g,g])[1],root={kids:new Map()};
+ const path=it=>{const c=it.c,s=c.s&&c.s!==SUBAUTO?c.s:'',acc=[it.k,acctName(it.k)];
+  if(mode==='cap')return[[c.g+'|'+vk(c),c.n,gn(c.g)],[s+'|'+it.k,[s,multi?acctName(it.k):''].filter(Boolean).join(' · ')||c.n]];
+  if(mode==='sub')return s?[[c.g+'|'+s,s,gn(c.g)],[vk(c),c.n],acc]:null;
+  return[[c.g,gn(c.g)],...(s?[[s,s]]:[]),[vk(c),c.n],acc]};
+ for(const it of items){const p=path(it);if(!p)continue;let n=root;for(const [k,l,sm] of p){if(!n.kids.has(k))n.kids.set(k,{key:(n.key?n.key+'>':'')+k,label:l,sm:sm||'',kids:new Map(),items:[]});n=n.kids.get(k);n.items.push(it)}}
+ const fin=n=>{let ks=[...n.kids.values()];ks.forEach(fin);if(ks.length===1&&!ks[0].kids.size&&n.items){n.note=ks[0].label===n.label?'':ks[0].label;ks=[]}n.list=ks;return n};
+ fin(root);let top=root.list;if(mode==='cat'||mode==='sub'){const o=S.groups.map(g=>g[0]);top.sort((a,b)=>o.indexOf(a.key.split('|')[0])-o.indexOf(b.key.split('|')[0]))}
+ if(mode==='cap'){const o=S.groups.map(g=>g[0]);top.sort((a,b)=>(o.indexOf(a.key.split('|')[0])-o.indexOf(b.key.split('|')[0]))||(Math.abs(sumOf(b.items,'cons'))-Math.abs(sumOf(a.items,'cons'))))}
+ return top}
+const sumOf=(L,f)=>L.reduce((a,x)=>a+x[f],0);
+function rstat(L){const ok=sumOf(L,'ok'),pt=sumOf(L,'part'),tot=sumOf(L,'tot');return{ok,pt,tot,s:tot&&ok===tot?'ok':ok+pt?'part':'open'}}
+function renderRiep(){
+ if(!ui.r)ui.r={acc:[ACCT],f:0,t:11,mode:'cat'};const R=ui.r;R.acc=R.acc.filter(k=>ACCTS[k]);if(!R.acc.length)R.acc=[ACCT];
+ const {items,excl,multi,A}=riepItems(),tree=riepTree(items,multi);
+ const nogir=items.filter(i=>i.c.g!=='gir'),gir=items.filter(i=>i.c.g==='gir'),pos=(L,f,s)=>L.reduce((a,x)=>a+(s*x[f]>0?x[f]:0),0);
+ const ent=pos(nogir,'cons',1),usc=pos(nogir,'cons',-1),entP=pos(nogir,'prev',1),uscP=pos(nogir,'prev',-1),tr=sumOf(gir,'cons'),trP=sumOf(gir,'prev');
+ const per=R.f===0&&R.t===11?`${YEAR}`:R.f===R.t?`${MESI[R.f]} ${YEAR}`:`${MESI[R.f].slice(0,3)}–${MESI[R.t].slice(0,3)} ${YEAR}`,pct=(a,b)=>b?Math.round(a/b*100):null;
+ const mo=(id,v)=>`<select id="${id}" aria-label="${id==='r-f'?'Dal mese':'Al mese'}">${MESI.map((n,m)=>`<option value="${m}" ${m===v?'selected':''}>${n}</option>`).join('')}</select>`;
+ let h=`<h1>Riepilogo</h1><p class="lead">Preventivo e consuntivo (movimenti registrati) di uno o più conti. Questa pagina legge i dati e non modifica nulla.</p>
+ <div class="rflt"><div class="rf"><span>Conti</span><div class="rch">${Object.entries(ACCTS).map(([k,a])=>`<button type="button" data-racc="${k}" aria-pressed="${A.includes(k)}">${esc(a.n)}</button>`).join('')}</div></div>
+ <div class="rf"><span>Periodo</span><div class="rch"><label class="rsel">Da ${mo('r-f',R.f)}</label><label class="rsel">a ${mo('r-t',R.t)}</label><button type="button" data-rper="y" aria-pressed="${R.f===0&&R.t===11}">Anno</button>${yr(TODAY)===YEAR&&mon(TODAY)<11?`<button type="button" data-rper="o" aria-pressed="${R.f===0&&R.t===mon(TODAY)}">Fino a oggi</button>`:''}</div></div>
+ <div class="rf"><span>Raggruppa per</span><div class="rch">${[['cat','Categoria'],['cap','Capitolo'],['sub','Sottocategoria']].map(([k,n])=>`<button type="button" data-rmode="${k}" aria-pressed="${R.mode===k}">${n}</button>`).join('')}</div></div></div>
+ <div class="bsum"><div><span>Entrate ${per}</span><b class="num">${eur(ent,1)}</b><small>preventivo ${eur(entP,1)}</small></div><div><span>Uscite ${per}</span><b class="num">${eur(usc)}</b><small>preventivo ${eur(uscP)}</small></div><div><span>Giroconti</span><b class="num">${eur(tr,1)}</b><small>preventivo ${eur(trP,1)}</small></div><div><span>Saldo del periodo</span><b class="num">${eur(ent+usc+tr,1)}</b><small>preventivo ${eur(entP+uscP+trP,1)}</small></div><div><span>Uscite sul budget</span><b class="num">${pct(usc,uscP)!=null?pct(usc,uscP)+' %':'—'}</b><small>speso / previsto</small></div></div>
+ <div class="keyl"><span><i></i>da sostenere</span><span><i class="h"></i>parziale</span><span><i class="f"></i>chiuse</span>${multi?`<span class="rinfo">Esclusi i giroconti tra i conti scelti${excl?` (${excl} ${excl===1?'movimento':'movimenti'})`:''}</span>`:''}</div>
+ ${A.filter(k=>k!==ACCT).map(k=>`<p class="rsrc">${esc(acctName(k))}: dati da ${esc(rdGet(k).src)}${!dbx?' — collega Dropbox per averli aggiornati':''}</p>`).join('')}
+ <div class="ywrap"><table class="ytab rtab"><thead><tr><th>${R.mode==='cap'?'Capitolo':R.mode==='sub'?'Sottocategoria':'Categoria'}</th><th class="rprev">Preventivo</th><th>Consuntivo</th><th class="rdif">Scostamento</th><th class="rbar">Avanzamento</th></tr></thead><tbody>`;
+ const row=(n,lv,vis)=>{const p=sumOf(n.items,'prev'),c=sumOf(n.items,'cons'),d=c-p,st=rstat(n.items),key='riep:'+R.mode+':'+n.key,ex=n.list.length>0,op=ui.open.has(key),q=p?Math.min(Math.abs(c/p),1.5):c?1:0,bad=c<p-.005;
+  let r=`<tr class="rl${lv} ${lv===0?'yg':''} ${ex?'rx':''}" ${ex?`data-rkey="${esc(key)}" aria-expanded="${op}" tabindex="0"`:''} ${vis?'':'hidden'}><td style="padding-left:${12+lv*18}px">${ex?'<span class="chev"></span>':''}${esc(n.label)}${[R.mode!=='cat'?n.sm:'',n.note].filter(Boolean).length?`<small>${esc([R.mode!=='cat'?n.sm:'',n.note].filter(Boolean).join(' · '))}</small>`:''}</td><td class="num rprev">${eur(p,1)}</td><td class="num">${eur(c,1)}<span class="rpm">su ${eur(p,1)}</span></td><td class="num rdif ${bad?'neg':''}">${Math.abs(d)<.005?'—':eur(d,1)}</td><td class="rbar"><div class="rbw"><span class="rpb"><span class="${st.s}" style="width:${Math.round(q/1.5*100)}%"></span><i style="left:${Math.round(100/1.5)}%"></i></span><span class="rpc"><i class="dot ${st.s}"></i>${st.ok}/${st.tot}</span></div></td></tr>`;
+  for(const k of n.list)r+=row(k,lv+1,vis&&op);return r};
+ h+=tree.length?tree.map(n=>row(n,0,true)).join(''):`<tr><td colspan="5" class="mute">Nessun dato per i filtri scelti.</td></tr>`;
+ h+=`</tbody></table></div><p class="hint">La barra mostra il consuntivo rispetto al preventivo (la tacca è il 100 %); in rosso gli scostamenti che peggiorano il saldo. Il saldo iniziale non è conteggiato.</p>`;
+ $('main').innerHTML=h}
 /* ---------- Investimenti (promemoria) ---------- */
 const TIPI=['Titoli / azioni','ETF','Fondo','PAC','Obbligazioni / BTP','Polizza','Conto deposito','Previdenza','Altro'];
 const pd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
@@ -740,6 +819,10 @@ addEventListener('keydown',ev=>{if(ev.key==='Escape'&&edit){const b=edit.back;cl
 /* ---------- Eventi pagina ---------- */
 let lastTap={k:'',t:0};
 $('main').addEventListener('click',ev=>{
+ {const b=ev.target.closest('[data-racc]');if(b){const a=ui.r.acc,k=b.dataset.racc;if(a.includes(k)){if(a.length>1)a.splice(a.indexOf(k),1)}else a.push(k);render();if(a.length>1)riepPull();return}
+  const md=ev.target.closest('[data-rmode]');if(md){ui.r.mode=md.dataset.rmode;render();return}
+  const pr=ev.target.closest('[data-rper]');if(pr){ui.r.f=0;ui.r.t=pr.dataset.rper==='y'?11:mon(TODAY);render();return}
+  const rx=ev.target.closest('tr.rx[data-rkey]');if(rx){const k=rx.dataset.rkey;ui.open.has(k)?ui.open.delete(k):ui.open.add(k);render();return}}
  if(dblMov(ev))return;
  const bl=ev.target.closest('.mg label');if(bl){const bv=bl.closest('.bv'),inp=bl.querySelector('input'),m=inp?+inp.dataset.m:ui.m,k=bv.dataset.id+'|'+m,tm=Date.now();if(lastTap.k===k&&tm-lastTap.t<400){lastTap={k:'',t:0};if(inp)inp.blur();ui.m=m;openSheet(bv.dataset.id,m);return}lastTap={k,t:tm}}
  const all=ev.target.closest('[data-all]');if(all){const [v,o]=all.dataset.all.split(':');for(const g of S.groups){const k=v+':'+g[0];o==='1'?ui.open.add(k):ui.open.delete(k)}render();return}
@@ -772,6 +855,7 @@ $('main').addEventListener('click',ev=>{
  else{if(e.p==null){openSheet(id,m);return}snap(`${c.n}: pagata ${eur(e.p)}`);S.mov.push({id:nid(),cat:id,d:dayIn(m),v:e.p,t:'chiusa a mano',man:1})}
  render()});
 $('main').addEventListener('change',ev=>{const i=ev.target;
+ if(i.id==='r-f'||i.id==='r-t'){const v=+i.value;if(i.id==='r-f'){ui.r.f=v;if(ui.r.t<v)ui.r.t=v}else{ui.r.t=v;if(ui.r.f>v)ui.r.f=v}render();return}
  if(i.id==='q-ga'){$('q-gnw').hidden=i.value!=='altro';if(i.value==='altro')$('q-gn').focus();return}
  if(i.id==='q-a'){switchAcct(i.value);return}
  if(i.id==='q-p'){updFee('q');return}
@@ -807,7 +891,7 @@ $('main').addEventListener('submit',ev=>{if(ev.target.id!=='q')return;ev.prevent
  snap(`Registrato: ${full(c)} ${eur(val,1)}`);const nx={id:nid(),cat:c.id,d,v:val,t:$('q-n').value.trim()||(v===0?'chiusa a zero':''),pm:$('q-p').value};setGa(nx,'q');S.mov.push(nx);addFee(nx,'q');if(genI)mkInv(c,Math.abs(val),d,genSc);if(v===0)c.m[mon(d)].k=true;
  reindex();save();if(!$('q-nw').hidden){renderSpesa()}else{$('q-v').value='';$('q-n').value='';if($('q-gi')){$('q-gi').checked=false;$('q-sc').value='';$('q-scw').hidden=true}}$('chips').innerHTML=topChips().map(x=>`<button type="button" data-chip="${x.id}">${esc(full(x))}</button>`).join('');qside();$('q-v').blur()});
 $('undo').addEventListener('click',()=>{const h=hist.pop();if(h){S=JSON.parse(h);hydrate();if(edit&&$('mv')){reindex();$('mv').innerHTML=sheetMovs()}else render()}$('toast').classList.remove('on')});
-$('tabs').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;ui.v=b.dataset.v;render();scrollTo(0,0);if(ui.v==='inv')invPull()});
+$('tabs').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;ui.v=b.dataset.v;render();scrollTo(0,0);if(ui.v==='inv')invPull();if(ui.v==='riep')riepPull()});
 $('acct').addEventListener('change',ev=>switchAcct(ev.target.value));
 const lastUps={};
 async function switchAcct(a){if(a===ui.acct||!ACCTS[a])return;close();if(wt){clearTimeout(wt);wt=null;await dbxUp()}
@@ -833,7 +917,7 @@ $('sheet').addEventListener('click',async ev=>{const id=ev.target.id;
  if(id==='d-off'){dbx=null;dbxSave();close();status('Non collegato a Dropbox','');toast('Dropbox scollegato da questo browser')}
  if(id==='d-exp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pack()],{type:'application/json'}));a.download='conti correnti dati '+TODAY+'.json';document.body.appendChild(a);a.click();a.remove()}});
 $('sheet').addEventListener('change',async ev=>{if(ev.target.id!=='d-imp')return;const f=ev.target.files[0];if(!f)return;try{const txt=await f.text();snap('Dati importati');loadPacked(txt);close();render();yearOpts()}catch(e){hist.pop();toast('File non valido')}});
-const APPV='202612071340';let upShown=false;
+const APPV='202612071615';let upShown=false;
 async function checkUpdate(){if(upShown||location.protocol==='file:')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APPV){upShown=true;$('tmsg').textContent='Nuova versione dell\'app disponibile';$('undo').hidden=false;$('undo').textContent='Aggiorna';$('undo').onclick=()=>location.reload();$('toast').classList.add('on');clearTimeout(tt)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();invPull();checkUpdate()}});checkUpdate();
 status(dbx&&dbx.rt?'Dropbox · lettura…':'Non collegato a Dropbox','');
