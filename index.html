@@ -702,7 +702,7 @@ $('sheet').addEventListener('submit',ev=>{ev.preventDefault();if(!edit)return;
  if($('f-r').checked)for(let j=edit.m+1;j<12;j++)c.m[j].p=e.p;
  close();render()});
 let downScrim=false;$('scrim').addEventListener('pointerdown',ev=>{downScrim=ev.target.id==='scrim'});
-$('scrim').addEventListener('click',ev=>{if(ev.target.id==='scrim'&&downScrim&&Date.now()-openT>700){const b=edit&&edit.back;close();render();if(b)openSheet(b.id,b.m)}});
+/* il pannello si chiude solo con Salva, Annulla o un altro comando: un clic fuori non lo chiude */
 addEventListener('keydown',ev=>{if(ev.key==='Escape'&&edit){const b=edit.back;close();render();if(b)openSheet(b.id,b.m)}});
 /* ---------- Eventi pagina ---------- */
 let lastTap={k:'',t:0};
@@ -799,7 +799,7 @@ $('sheet').addEventListener('click',async ev=>{const id=ev.target.id;
  if(id==='d-off'){dbx=null;dbxSave();close();status('Non collegato a Dropbox','');toast('Dropbox scollegato da questo browser')}
  if(id==='d-exp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pack()],{type:'application/json'}));a.download='conti correnti dati '+TODAY+'.json';document.body.appendChild(a);a.click();a.remove()}});
 $('sheet').addEventListener('change',async ev=>{if(ev.target.id!=='d-imp')return;const f=ev.target.files[0];if(!f)return;try{const txt=await f.text();snap('Dati importati');loadPacked(txt);close();render();yearOpts()}catch(e){hist.pop();toast('File non valido')}});
-const APPV='202612071100';let upShown=false;
+const APPV='202612071105';let upShown=false;
 async function checkUpdate(){if(upShown||location.protocol==='file:')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APPV){upShown=true;$('tmsg').textContent='Nuova versione dell\'app disponibile';$('undo').hidden=false;$('undo').textContent='Aggiorna';$('undo').onclick=()=>location.reload();$('toast').classList.add('on');clearTimeout(tt)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();invPull();checkUpdate()}});checkUpdate();
 status(dbx&&dbx.rt?'Dropbox · lettura…':'Non collegato a Dropbox','');
