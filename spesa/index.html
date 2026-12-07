@@ -10,7 +10,6 @@
 <title>Spese</title>
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="icon" type="image/png" href="../icon-192.png">
-<link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@300;500;600&display=swap" rel="stylesheet">
 <style>
@@ -414,7 +413,10 @@ const ls={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return
 
 /* link personale: #u=Nome&k=codice (&w=indirizzo del Worker, facoltativo) */
 let ME=ls.get(LS);
-if(location.hash.length>1){const h=new URLSearchParams(location.hash.slice(1));if(h.get('u')&&h.get('k')){ME={u:h.get('u'),k:h.get('k'),w:h.get('w')||(ME&&ME.w)||''};ls.set(LS,ME)}history.replaceState(null,'',location.pathname)}
+/* il codice resta nell'indirizzo (?u=…&k=…): così l'icona sulla schermata Home dell'iPhone, che ha una memoria separata da Safari, entra da sola */
+{const h=new URLSearchParams(location.search.slice(1)+'&'+location.hash.slice(1));if(h.get('u')&&h.get('k')){ME={u:h.get('u'),k:h.get('k'),w:h.get('w')||(ME&&ME.w)||''};ls.set(LS,ME)}}
+function keepUrl(){const want=ME&&ME.u&&ME.k?'?'+new URLSearchParams({u:ME.u,k:ME.k,...(ME.w?{w:ME.w}:{})}).toString():'';if(location.search!==want||location.hash)history.replaceState(null,'',location.pathname+want)}
+keepUrl();
 const worker=()=>{let w=(ME&&ME.w)||WORKER_DEF;if(w&&!/^https?:/.test(w))w='https://'+w;return w.replace(/\/+$/,'')};
 async function call(ep,body){const r=await fetch(worker()+ep,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({u:ME.u,k:ME.k,...body})});let j={};try{j=await r.json()}catch(e){}if(!r.ok||!j.ok){const e=new Error(j.errore||'Servizio non raggiungibile ('+r.status+')');e.st=r.status;throw e}return j}
 
@@ -423,7 +425,7 @@ let D=ls.get(LC)||{groups:[],cats:[]},MIE=[],q={g:'',c:'',d:today()},err='';
 
 function login(msg){$('hname').textContent='Spese';$('out').hidden=true;
  $('main').innerHTML=`<form class="qp" id="lg" autocomplete="off"><h1>Accesso</h1><p class="mute">Apri il link personale che ti ha mandato Paolo. In alternativa scrivi qui il tuo nome e il codice.</p>${msg?`<div class="msg err">${esc(msg)}</div>`:''}<label class="fld">Nome<input id="lg-u" autocapitalize="words" value="${esc(ME&&ME.u||'')}"></label><label class="fld">Codice personale<input id="lg-k" autocapitalize="off" autocorrect="off" spellcheck="false"></label><button type="submit" class="rec">Entra</button></form>`;
- $('lg').onsubmit=ev=>{ev.preventDefault();const u=$('lg-u').value.trim(),k=$('lg-k').value.trim();if(!u||!k)return;ME={u,k,w:(ME&&ME.w)||''};ls.set(LS,ME);start()}}
+ $('lg').onsubmit=ev=>{ev.preventDefault();const u=$('lg-u').value.trim(),k=$('lg-k').value.trim();if(!u||!k)return;ME={u,k,w:(ME&&ME.w)||''};ls.set(LS,ME);keepUrl();start()}}
 
 const capsOf=g=>D.cats.filter(c=>c.g===g);
 const subsOf=cs=>{const o=[];for(const c of cs)if(!o.includes(c.s))o.push(c.s);return o};
@@ -464,7 +466,7 @@ document.addEventListener('submit',async ev=>{if(ev.target.id!=='q')return;ev.pr
  try{const j=await call('/spesa',{cat:c,d,v,t});const cc=D.cats.find(x=>x.id===c);MIE.unshift({id:j.id,d,v,t,cap:cc?(cc.s?cc.s+' · ':'')+cc.n:'',stato:'attesa'});MIE=MIE.slice(0,8);q.c=c;q.d=today();err='';render();toast('Spesa inviata a Paolo')}
  catch(e){b.disabled=false;b.textContent='Registra';if(e.st===401){ls.set(LS,null);login(e.message);return}toast(e.message)}});
 document.addEventListener('click',async ev=>{
- if(ev.target.id==='out'){ls.set(LS,null);ls.set(LC,null);ME=null;D={groups:[],cats:[]};MIE=[];login();return}
+ if(ev.target.id==='out'){ls.set(LS,null);ls.set(LC,null);ME=null;keepUrl();D={groups:[],cats:[]};MIE=[];login();return}
  const a=ev.target.closest('[data-an]');if(a){if(a.dataset.ok!=='1'){a.dataset.ok='1';a.textContent='Annulla?';a.style.width='auto';a.style.fontSize='14px';return}
   try{await call('/annulla',{id:a.dataset.an});MIE=MIE.filter(x=>x.id!==a.dataset.an);lista();toast('Spesa annullata')}catch(e){toast(e.message);start()}}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&ME)start()});
