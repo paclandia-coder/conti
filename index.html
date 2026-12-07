@@ -281,6 +281,10 @@ td.p{background:repeating-linear-gradient(135deg,var(--az) 0 6px,transparent 6px
 .drag{display:grid;gap:3px;padding:10px 6px;margin:-8px 0 -8px -6px;cursor:grab;touch-action:none;border-radius:8px}
 .drag i{display:block;width:16px;height:2px;border-radius:1px;background:var(--mute)}
 .drag:hover{background:var(--line)}
+.vdrag{display:grid;gap:3px;padding:8px 6px;margin:-6px 0 -6px -8px;cursor:grab;touch-action:none;border-radius:8px}
+.vdrag i{display:block;width:14px;height:2px;border-radius:1px;background:var(--mute)}
+.vdrag:hover,.vdrag:focus-visible{background:var(--line)}
+.bv.vdragging{outline:2px solid var(--acc);background:var(--card,#fff);box-shadow:0 6px 18px rgb(0 0 0/.15);position:relative;z-index:2;border-radius:10px}
 .grp.dragging{outline:2px solid var(--acc);box-shadow:0 8px 24px rgb(0 0 0/.18);position:relative;z-index:2}
 .grp.dragging .drag{cursor:grabbing}
 body.dragon{user-select:none;-webkit-user-select:none;cursor:grabbing}
@@ -375,7 +379,7 @@ const cat=id=>S.cats.find(x=>x.id===id);
 const full=c=>c.s?c.s+' · '+c.n:c.n;
 const ser=()=>JSON.stringify(S,(k,v)=>k==='m'&&Array.isArray(v)?undefined:v);
 const blank=()=>MESI.map(()=>({p:null,k:false,t:''}));
-function hydrate(){if(!S.inv)S.inv=[];if(COM_APPLY&&COMG&&COMG.length){S.groups=COMG.map(g=>[...g]);COM_APPLY=false}{const gs=new Set(S.groups.map(g=>g[0]));for(const c of S.cats)if(!gs.has(c.g)){S.groups.push([c.g,'Senza categoria']);gs.add(c.g)}}for(const x of S.mov)if(x.pm==='RID')x.pm='RID/addebito';for(const c of S.cats){if(!c.y)c.y={};if(c.m&&!c.y[YEAR])c.y[YEAR]=c.m;c.m=c.y[YEAR]||(c.y[YEAR]=blank())}
+function hydrate(){if(!S.inv)S.inv=[];vSortAll();if(COM_APPLY&&COMG&&COMG.length){S.groups=COMG.map(g=>[...g]);COM_APPLY=false}{const gs=new Set(S.groups.map(g=>g[0]));for(const c of S.cats)if(!gs.has(c.g)){S.groups.push([c.g,'Senza categoria']);gs.add(c.g)}}for(const x of S.mov)if(x.pm==='RID')x.pm='RID/addebito';for(const c of S.cats){if(!c.y)c.y={};if(c.m&&!c.y[YEAR])c.y[YEAR]=c.m;c.m=c.y[YEAR]||(c.y[YEAR]=blank())}
  const ini=S.cats.find(c=>c.g==='ini');if(ini&&ini.m[0].p==null&&!S.mov.some(x=>x.cat===ini.id&&yr(x.d)===YEAR)){const prev=S.mov.filter(x=>yr(x.d)===YEAR-1);if(prev.length){ini.m[0].p=Math.round(prev.reduce((a,x)=>a+x.v,0)*100)/100;ini.m[0].t='riporto dal 31/12/'+(YEAR-1)+': controlla e conferma'}}}
 let wt=null,busy=false,lastUp=null,ready=false;
 const hm=()=>{const d=new Date();return pad2(d.getHours())+':'+pad2(d.getMinutes())};
@@ -428,6 +432,11 @@ const actualAt=m=>S.mov.reduce((a,x)=>a+(yr(x.d)===YEAR&&mon(x.d)<=m?x.v:0),0);
 const actualRow=()=>MESI.map((_,m)=>actualAt(m));
 const cmf=()=>yr(TODAY)===YEAR?mon(TODAY):yr(TODAY)>YEAR?11:-1;
 const subsOf=cs=>{const o=[];for(const c of cs)if(!o.includes(c.s))o.push(c.s);return o};
+const vk=c=>c.n.trim().toLowerCase();
+function vNames(g){/* unisce l'ordine di ogni sottocategoria: una voce nuova va subito dopo quella che la precede */const o=[],cs=S.cats.filter(c=>c.g===g);for(const sb of subsOf(cs)){let at=-1;for(const c of cs){if(c.s!==sb)continue;const k=vk(c),i=o.indexOf(k);if(i>=0)at=i;else{o.splice(at+1,0,k);at=at+1}}}return o}
+/* stesse voci nello stesso ordine in tutte le sottocategorie della categoria */
+function vSort(g,names){names=names||vNames(g);const idx=[],cs=[];S.cats.forEach((c,i)=>{if(c.g===g){idx.push(i);cs.push(c)}});const subs=subsOf(cs),ni=c=>{const i=names.indexOf(vk(c));return i<0?1e6:i};const ns=cs.map((c,i)=>[c,i]).sort((a,b)=>(subs.indexOf(a[0].s)-subs.indexOf(b[0].s))||(ni(a[0])-ni(b[0]))||(a[1]-b[1])).map(x=>x[0]);let ch=false;idx.forEach((p,j)=>{if(S.cats[p]!==ns[j]){ch=true;S.cats[p]=ns[j]}});return ch}
+function vSortAll(){let ch=false;for(const g of new Set(S.cats.map(c=>c.g)))if(g==='auto'&&vSort(g))ch=true;return ch}
 function render(){
  hydrate();reindex();$('yr').value=YEAR;$('acct').value=ui.acct;
  for(const b of $('tabs').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===ui.v);
@@ -511,10 +520,10 @@ function draw(){
 const ro=new ResizeObserver(()=>draw());ro.observe(document.body);
 /* ---------- Budget ---------- */
 const ptot=c=>c.m.reduce((a,e)=>a+(e.p??0),0);
-function bvHtml(c){return `<div class="bv" data-id="${c.id}"><div class="bvh"><button type="button" class="nm vn" data-act="voce" aria-label="Modifica o sposta ${esc(full(c))}">${esc(c.n)}</button><span class="num" data-bt="${c.id}">${eur(ptot(c),1)}</span><button type="button" class="mini" data-act="fill" aria-label="Copia il primo importo su tutti i mesi di ${esc(full(c))}">Uguale ogni mese</button></div><div class="mg">${c.m.map((e,m)=>{const s=st(c,m);return `<label class="${s==='ok'?'k':s==='part'?'p':''}"><span>${MESI[m].slice(0,3)}${s==='ok'?' ✓':s==='part'?' ½':''}</span><input id="b-${c.id}-${m}" inputmode="decimal" data-id="${c.id}" data-m="${m}" value="${fa(e.p)}" aria-label="${esc(full(c))} ${MESI[m]}"></label>`}).join('')}</div></div>`}
+function bvHtml(c){return `<div class="bv" data-id="${c.id}" data-vs="${esc(c.g+'|'+(c.s||''))}"><div class="bvh"><span class="vdrag" tabindex="0" role="button" aria-label="Trascina per spostare ${esc(full(c))}" title="Trascina per cambiare l'ordine"><i></i><i></i><i></i></span><button type="button" class="nm vn" data-act="voce" aria-label="Modifica o sposta ${esc(full(c))}">${esc(c.n)}</button><span class="num" data-bt="${c.id}">${eur(ptot(c),1)}</span><button type="button" class="mini" data-act="fill" aria-label="Copia il primo importo su tutti i mesi di ${esc(full(c))}">Uguale ogni mese</button></div><div class="mg">${c.m.map((e,m)=>{const s=st(c,m);return `<label class="${s==='ok'?'k':s==='part'?'p':''}"><span>${MESI[m].slice(0,3)}${s==='ok'?' ✓':s==='part'?' ½':''}</span><input id="b-${c.id}-${m}" inputmode="decimal" data-id="${c.id}" data-m="${m}" value="${fa(e.p)}" aria-label="${esc(full(c))} ${MESI[m]}"></label>`}).join('')}</div></div>`}
 function bsumHtml(){let ini=0,inc=0,out=0,tr=0;for(const c of S.cats)for(const e of c.m){const v=e.p??0;if(c.g==='ini')ini+=v;else if(c.g==='gir')tr+=v;else if(v>0)inc+=v;else out+=v}return `<div><span>Entrate previste</span><b class="num">${eur(inc,1)}</b></div><div><span>Uscite previste</span><b class="num">${eur(out)}</b></div><div><span>Saldo annuale previsto</span><b class="num">${eur(inc+out+tr,1)}</b><small>entrate − uscite, giroconti inclusi</small></div><div><span>Media uscite al mese</span><b class="num">${eur(out/12)}</b></div><div><span>Saldo previsto a dicembre</span><b class="num">${eur(ini+inc+out+tr)}</b></div>`}
 function renderBudget(){
- let h=`<h1>Budget ${YEAR}</h1><p class="lead">Apri una categoria e scrivi il preventivo mese per mese. Trascina una categoria dalla maniglia a sinistra per cambiarne l'ordine in tutte le pagine. Tocca il nome di una voce per rinominarla o spostarla; doppio tocco su un mese per aprire la scheda della spesa.</p><div class="bsum" id="bsum">${bsumHtml()}</div><div class="keyl"><span>✓ chiusa</span><span>½ parziale</span>${toolsHtml('bud','<button type="button" class="mini" id="newg">+ Nuova categoria</button>')}</div>`;
+ let h=`<h1>Budget ${YEAR}</h1><p class="lead">Apri una categoria e scrivi il preventivo mese per mese. Trascina una categoria dalla maniglia a sinistra per cambiarne l'ordine in tutte le pagine. Tocca il nome di una voce per rinominarla o spostarla, trascinala dalla maniglia per cambiarne l'ordine; doppio tocco su un mese per aprire la scheda della spesa.</p><div class="bsum" id="bsum">${bsumHtml()}</div><div class="keyl"><span>✓ chiusa</span><span>½ parziale</span>${toolsHtml('bud','<button type="button" class="mini" id="newg">+ Nuova categoria</button>')}</div>`;
  for(const [g,gn0] of S.groups){const gn=esc(gn0);const cs=S.cats.filter(c=>c.g===g),key='bud:'+g,tot=cs.reduce((a,c)=>a+ptot(c),0);
   h+=`<section class="grp" data-g="${g}">${ghead(key,gn,`${cs.length} voci · media ${eur(tot/12,1)} al mese`,'',false,`<span data-gt="${g}">${eur(tot,1)}</span>`,g)}<div class="gb">`;
   if(g==='auto')for(const sb of subsOf(cs)){const ss=cs.filter(c=>c.s===sb);h+=`<div class="sh"><span>${esc(sb)}</span><span class="num" data-st="${esc(sb)}">${eur(ss.reduce((a,c)=>a+ptot(c),0),1)}</span></div>`+ss.map(bvHtml).join('')}
@@ -702,7 +711,7 @@ $('main').addEventListener('click',ev=>{
  if(ev.target.id==='newi'){openInv(null);return}
  const ivc=ev.target.closest('[data-inv]');if(ivc){const k='inv|'+ivc.dataset.inv,tm=Date.now();if(lastTap.k===k&&tm-lastTap.t<450){lastTap={k:'',t:0};openInv(ivc.dataset.inv)}else lastTap={k,t:tm};return}
  const vn=ev.target.closest('[data-act="voce"]');if(vn){openVoce(vn.closest('.bv').dataset.id);return}
- if(ev.target.closest('.drag'))return;
+ if(ev.target.closest('.drag,.vdrag'))return;
  const yg=ev.target.closest('tr.yg');if(yg){const k=yg.dataset.key,op=!ui.open.has(k);op?ui.open.add(k):ui.open.delete(k);yg.setAttribute('aria-expanded',op);for(const r of document.querySelectorAll(`tr[data-gk="${k}"]`))r.hidden=!op;return}
  const gh=ev.target.closest('.gh');if(gh){const k=gh.dataset.key,op=!ui.open.has(k);op?ui.open.add(k):ui.open.delete(k);gh.setAttribute('aria-expanded',op);return}
  const ch=ev.target.closest('[data-chip]');if(ch){const c=cat(ch.dataset.chip);ui.q.g=c.g;ui.q.c=c.id;ui.q.inc=c.d>0;renderSpesa();$('q-v').focus();return}
@@ -741,6 +750,15 @@ addEventListener('pointermove',ev=>{if(!drg)return;drg.y=ev.clientY;const y=ev.c
  clearInterval(drgScroll);const edge=60;if(y<edge||y>innerHeight-edge)drgScroll=setInterval(()=>scrollBy(0,drg&&drg.y<edge?-12:12),16)});
 function endDrag(){if(!drg)return;clearInterval(drgScroll);drg.sec.classList.remove('dragging');document.body.classList.remove('dragon');const nw=grpOrderFromDom();if(nw.map(g=>g[0]).join('|')!==drg.before){snap('Ordine delle categorie aggiornato');S.groups=nw;save()}drg=null}
 addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
+/* trascina le voci dentro la stessa categoria/sottocategoria */
+let vdr=null;
+$('main').addEventListener('pointerdown',ev=>{const h=ev.target.closest('.vdrag');if(!h)return;ev.preventDefault();const el=h.closest('.bv');vdr={el,vs:el.dataset.vs,before:[...el.parentElement.querySelectorAll('.bv')].map(x=>x.dataset.id).join('|'),y:ev.clientY};el.classList.add('vdragging');document.body.classList.add('dragon');try{h.setPointerCapture(ev.pointerId)}catch(e){}});
+addEventListener('pointermove',ev=>{if(!vdr)return;const y=ev.clientY;vdr.y=y;for(const s of vdr.el.parentElement.querySelectorAll('.bv')){if(s===vdr.el||s.dataset.vs!==vdr.vs)continue;const r=s.getBoundingClientRect(),mid=r.top+r.height/2,after=vdr.el.compareDocumentPosition(s)&Node.DOCUMENT_POSITION_FOLLOWING;if(!after&&y<mid&&y>r.top-4){s.before(vdr.el);break}if(after&&y>mid&&y<r.bottom+4){s.after(vdr.el);break}}
+ clearInterval(drgScroll);const edge=60;if(y<edge||y>innerHeight-edge)drgScroll=setInterval(()=>scrollBy(0,vdr&&vdr.y<edge?-12:12),16)});
+function vMove(c,list){/* list: ordine nuovo delle voci di quella sottocategoria */const g=c.g,N=vNames(g),m=vk(c),L=list.map(vk),i=L.indexOf(m);N.splice(N.indexOf(m),1);const nx=L.slice(i+1).find(k=>N.includes(k)),pv=L.slice(0,i).reverse().find(k=>N.includes(k));if(nx!=null)N.splice(N.indexOf(nx),0,m);else if(pv!=null)N.splice(N.indexOf(pv)+1,0,m);else N.unshift(m);snap('Ordine delle voci aggiornato');vSort(g,N);save();render()}
+function endVDrag(){if(!vdr)return;clearInterval(drgScroll);const el=vdr.el;el.classList.remove('vdragging');document.body.classList.remove('dragon');const now=[...el.parentElement.querySelectorAll('.bv')];const ids=now.map(x=>x.dataset.id).join('|');const c=cat(el.dataset.id);if(ids!==vdr.before&&c)vMove(c,now.filter(x=>x.dataset.vs===vdr.vs).map(x=>cat(x.dataset.id)));vdr=null}
+addEventListener('pointerup',endVDrag);addEventListener('pointercancel',endVDrag);
+$('main').addEventListener('keydown',ev=>{const h=ev.target.closest&&ev.target.closest('.vdrag');if(!h||(ev.key!=='ArrowUp'&&ev.key!=='ArrowDown'))return;ev.preventDefault();const el=h.closest('.bv'),c=cat(el.dataset.id),sib=[...el.parentElement.querySelectorAll('.bv')].filter(x=>x.dataset.vs===el.dataset.vs).map(x=>cat(x.dataset.id)),i=sib.indexOf(c),j=i+(ev.key==='ArrowUp'?-1:1);if(j<0||j>=sib.length)return;[sib[i],sib[j]]=[sib[j],sib[i]];vMove(c,sib);const n=document.querySelector(`.bv[data-id="${c.id}"] .vdrag`);if(n)n.focus()});
 $('main').addEventListener('keydown',ev=>{const h=ev.target.closest&&ev.target.closest('.drag');if(h&&(ev.key==='ArrowUp'||ev.key==='ArrowDown')){ev.preventDefault();const i=S.groups.findIndex(g=>g[0]===h.dataset.drag),j=i+(ev.key==='ArrowUp'?-1:1);if(j<0||j>=S.groups.length)return;snap('Ordine delle categorie aggiornato');const a=S.groups;[a[i],a[j]]=[a[j],a[i]];render();const n=document.querySelector(`.drag[data-drag="${h.dataset.drag}"]`);if(n)n.focus();return}});
 $('main').addEventListener('keydown',ev=>{const r=ev.target.closest&&ev.target.closest('.ivr');if(r&&ev.key==='Enter')openInv(r.dataset.inv)});
 $('sheet').addEventListener('input',ev=>{if(edit&&edit.merge&&ev.target.id==='v-n'){edit.merge=null;$('v-msg').hidden=true;$('sheet').querySelector('.pri').textContent='Salva'}if(/^i-(q|a|pv|v)$/.test(ev.target.id))ivCalc()});
@@ -777,7 +795,7 @@ $('sheet').addEventListener('click',async ev=>{const id=ev.target.id;
  if(id==='d-off'){dbx=null;dbxSave();close();status('Non collegato a Dropbox','');toast('Dropbox scollegato da questo browser')}
  if(id==='d-exp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pack()],{type:'application/json'}));a.download='conti correnti dati '+TODAY+'.json';document.body.appendChild(a);a.click();a.remove()}});
 $('sheet').addEventListener('change',async ev=>{if(ev.target.id!=='d-imp')return;const f=ev.target.files[0];if(!f)return;try{const txt=await f.text();snap('Dati importati');loadPacked(txt);close();render();yearOpts()}catch(e){hist.pop();toast('File non valido')}});
-const APPV='202612071030';let upShown=false;
+const APPV='202612071045';let upShown=false;
 async function checkUpdate(){if(upShown||location.protocol==='file:')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APPV){upShown=true;$('tmsg').textContent='Nuova versione dell\'app disponibile';$('undo').hidden=false;$('undo').textContent='Aggiorna';$('undo').onclick=()=>location.reload();$('toast').classList.add('on');clearTimeout(tt)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();invPull();checkUpdate()}});checkUpdate();
 status(dbx&&dbx.rt?'Dropbox · lettura…':'Non collegato a Dropbox','');
