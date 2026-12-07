@@ -357,6 +357,13 @@ tr.yg.gin td,tr.yg.gin td:first-child{background:var(--grnk)}
 @media(min-width:900px){body[data-v=anno] main,body[data-v=anno] .hrow{max-width:1460px}}
 @media(min-width:900px) and (max-width:1459px){.ytab{font-size:12px}.ytab th,.ytab td{padding:7px 4px}.ytab th:first-child,.ytab td:first-child{min-width:150px;max-width:180px}.ytab tbody:not(.ysum) tr:not(.yg):not(.s) td:first-child{padding-left:22px}}
 @media(max-width:600px){.ytab th:first-child,.ytab td:first-child{max-width:150px;min-width:130px}}
+.ragb{display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 32px);max-width:1208px;margin:12px auto 0;min-height:48px;border:1px solid #f0c674;background:#fff1d6;color:#6b4500;border-radius:14px;font-weight:600;font-size:15px;padding:6px 14px}
+.ragb::before{content:"";width:9px;height:9px;border-radius:50%;background:#e08a00;flex:none}
+.rgi{border:1px solid var(--line);border-radius:16px;padding:12px;display:grid;gap:10px}
+.rgi .rh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.rgi .rh span{font-size:15px}
+.rgi .rh b{font-size:18px}
+.rgi .rn{font-size:14px;color:var(--mute);margin-top:-6px}
 </style>
 </head>
 <body>
@@ -375,6 +382,7 @@ tr.yg.gin td,tr.yg.gin td:first-child{background:var(--grnk)}
   </nav>
  </div>
 </header>
+<button type="button" class="ragb" id="ragb" hidden></button>
 <main id="main"></main>
 <div class="scrim" id="scrim"><form class="sheet" id="sheet" autocomplete="off"></form></div>
 <div class="toast" id="toast"><span id="tmsg"></span><button id="undo" type="button">Annulla</button></div>
@@ -908,7 +916,7 @@ $('yr').addEventListener('change',ev=>{const y=+ev.target.value;if(y===YEAR)retu
 yearOpts();
 function openData(){edit={mode:'data'};const on=dbx&&dbx.rt;
  $('sheet').innerHTML=`<div class="grab"></div><h2>Salvataggio su Dropbox</h2>
- ${on?`<p class="mute">Collegato alla cartella dell'app <b>Applicazioni › gestione conto corrente</b>. Ogni conferma viene salvata nel file “conti correnti dati.json”; quando riapri l'app, o torni su questa scheda, i dati vengono riletti da Dropbox, così PC e iPhone restano allineati.</p><div class="dact"><button type="button" id="d-sync">Rileggi adesso da Dropbox</button><button type="button" id="d-off" class="danger">Scollega Dropbox da questo browser</button></div>`
+ ${on?`<p class="mute">Collegato alla cartella dell'app <b>Applicazioni › gestione conto corrente</b>. Ogni conferma viene salvata nel file “conti correnti dati.json”; quando riapri l'app, o torni su questa scheda, i dati vengono riletti da Dropbox, così PC e iPhone restano allineati.</p><div class="dact"><button type="button" id="d-sync">Rileggi adesso da Dropbox</button><button type="button" id="d-off" class="danger">Scollega Dropbox da questo browser</button></div><h2 style="font-size:18px;margin-top:6px">Spese dei ragazzi</h2><p class="mute">Crea la chiave da incollare nel Worker Cloudflare “spese-conti” (segreto <b>DBX_REFRESH</b>). Serve una volta sola e non cambia il collegamento di questo browser.</p><div class="dact"><button type="button" id="k-go">1 · Apri Dropbox e consenti l'accesso</button></div><div id="k-step2" hidden><label class="fld">2 · Incolla qui il codice che ti mostra Dropbox<input id="k-code" autocomplete="off" autocapitalize="off" spellcheck="false"></label><div class="dact" style="margin-top:8px"><button type="button" id="k-ok">Crea la chiave</button></div></div><div id="k-out" hidden><label class="fld">3 · Copia la chiave e incollala nel Worker<textarea id="k-key" readonly></textarea></label><div class="dact"><button type="button" id="k-copy">Copia la chiave</button></div></div>`
  :`<p class="mute">Collega Dropbox una volta per ogni browser che usi (PC, iPhone…). I dati finiscono nella cartella dell'app <b>gestione conto corrente</b>.</p><div class="dact"><button type="button" id="d-go">1 · Apri Dropbox e consenti l'accesso</button></div><div id="d-step2" hidden><label class="fld">2 · Incolla qui il codice che ti mostra Dropbox<input id="d-code" autocomplete="off" autocapitalize="off" spellcheck="false"></label><div class="dact" style="margin-top:8px"><button type="button" id="d-ok">Collega</button></div></div><p class="mute">Se nella cartella c'è già il file dati, l'app carica quello; altrimenti lo crea con i dati di questo browser.</p>`}
  <div class="dact"><button type="button" id="d-exp">Esporta una copia dei dati</button><label class="btn">Importa dati da file<input type="file" id="d-imp" accept=".json,application/json"></label></div>
  <p class="mute">Versione app ${APPV.replace(/(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)/,'$3/$2/$1 $4:$5')}</p><div class="acts"><span></span><button type="button" id="f-x">Chiudi</button></div>`;
@@ -916,17 +924,56 @@ function openData(){edit={mode:'data'};const on=dbx&&dbx.rt;
 $('sync').addEventListener('click',()=>openData());
 $('sheet').addEventListener('click',async ev=>{const id=ev.target.id;
  if(id==='d-go'){const w=window.open('about:blank','_blank');const url=await startAuth();if(w)w.location=url;else location.href=url;$('d-step2').hidden=false;setTimeout(()=>$('d-code').focus(),300)}
- if(id==='d-ok'){const c=$('d-code').value;if(!c.trim()){$('d-code').focus();return}ev.target.disabled=true;try{await finishAuth(c);close();status('Dropbox · collegamento…','');await pull(true);invPull();toast('Dropbox collegato')}catch(e){ev.target.disabled=false;toast('Codice non valido o scaduto: riprova dal punto 1')}}
+ if(id==='d-ok'){const c=$('d-code').value;if(!c.trim()){$('d-code').focus();return}ev.target.disabled=true;try{await finishAuth(c);close();status('Dropbox · collegamento…','');await pull(true);invPull();ragPull();toast('Dropbox collegato')}catch(e){ev.target.disabled=false;toast('Codice non valido o scaduto: riprova dal punto 1')}}
  if(id==='d-sync'){close();await pull(true)}
  if(id==='d-off'){dbx=null;dbxSave();close();status('Non collegato a Dropbox','');toast('Dropbox scollegato da questo browser')}
  if(id==='d-exp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pack()],{type:'application/json'}));a.download='conti correnti dati '+TODAY+'.json';document.body.appendChild(a);a.click();a.remove()}});
 $('sheet').addEventListener('change',async ev=>{if(ev.target.id!=='d-imp')return;const f=ev.target.files[0];if(!f)return;try{const txt=await f.text();snap('Dati importati');loadPacked(txt);close();render();yearOpts()}catch(e){hist.pop();toast('File non valido')}});
-const APPV='202612071620';let upShown=false;
+/* ---------- Spese dei ragazzi: registrate dalla pagina "spesa/" tramite il Worker, restano in attesa finché non le approvi ---------- */
+const RG={dir:'/spese ragazzi',list:[],busy:false};
+const dArg=o=>JSON.stringify(o).replace(/[\u007f-￿]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
+async function ragPull(){if(!dbx||!dbx.rt||RG.busy)return;RG.busy=true;try{const at=await token();const r=await api(at,'files/list_folder',{path:RG.dir+'/da approvare'});
+ if(r.status===409)RG.list=[];else if(r.ok){const es=(await r.json()).entries.filter(e=>e['.tag']==='file'&&e.name.endsWith('.json')),L=[];
+  for(const e of es){const d=await fetch('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{Authorization:'Bearer '+at,'Dropbox-API-Arg':dArg({path:e.path_display})}});if(!d.ok)continue;try{const x=JSON.parse(await d.text());if(x&&x.id&&x.v>0&&x.d){x._p=e.path_display;L.push(x)}}catch(err){}}
+  L.sort((a,b)=>a.id.localeCompare(b.id));RG.list=L}}catch(e){}RG.busy=false;ragBadge();if(edit&&edit.mode==='rag')ragSheet()}
+function ragBadge(){const n=RG.list.length,b=$('ragb');b.hidden=!n;if(!n)return;const who=[...new Set(RG.list.map(x=>x.user))].join(', ');b.textContent=(n===1?'1 spesa da approvare':n+' spese da approvare')+' · '+who}
+function ragCapSel(x){const gs=S.groups.filter(g=>g[0]!=='ini'&&g[0]!=='ent');const cur=cat(x.cat)?x.cat:'';
+ return `<label class="fld">Capitolo<select data-rc="${esc(x.id)}"><option value="">Scegli il capitolo…</option>${gs.map(([k,n])=>{const o=catOpts(k).replace(/<\/?optgroup[^>]*>/g,'');return o?`<optgroup label="${esc(n)}">${o}</optgroup>`:''}).join('')}</select></label>`.replace(`value="${cur}">`,cur?`value="${cur}" selected>`:`value="${cur}">`)}
+function ragSheet(){edit={mode:'rag'};const L=RG.list;
+ $('sheet').innerHTML=`<div class="grab"></div><h2>Spese dei ragazzi</h2><p class="mute">Conto Paolo-Daniela · Bancomat. Controlla il capitolo e approva: la spesa diventa un movimento del conto. Se la scarti non entra nei conti.</p>
+ ${L.length?L.map(x=>`<div class="rgi"><div class="rh"><span><b>${esc(x.user)}</b> · ${dshort(x.d)}${yr(x.d)!==YEAR?' '+yr(x.d):''}</span><b class="num">${eur(-Math.abs(x.v))}</b></div>${x.t?`<div class="rn">${esc(x.t)}</div>`:''}${ragCapSel(x)}<div class="acts"><button type="button" data-rs="${esc(x.id)}">Scarta</button><button type="button" class="pri" data-ra="${esc(x.id)}">Approva</button></div></div>`).join(''):'<p class="mute">Nessuna spesa in attesa.</p>'}
+ <div class="acts"><span></span><button type="button" id="f-x">Chiudi</button></div>`;openScrim()}
+async function ragOpen(){if(ACCT!=='pd'){await switchAcct('pd');for(let i=0;i<50&&!ready;i++)await new Promise(r=>setTimeout(r,200))}ragSheet()}
+$('ragb').addEventListener('click',()=>ragOpen());
+async function ragSave(){try{localStorage.setItem(KEY,ser())}catch(e){}if(!dbx||!dbx.rt||!ready)return false;
+ for(let i=0;i<3;i++){clearTimeout(wt);wt=null;while(busy)await new Promise(r=>setTimeout(r,150));await dbxUp();if(lastUp===ser())return true;await new Promise(r=>setTimeout(r,600))}return false}
+async function ragMove(x,folder,obj){const at=await token();const o={...obj};delete o._p;
+ const r=await fetch('https://content.dropboxapi.com/2/files/upload',{method:'POST',headers:{Authorization:'Bearer '+at,'Content-Type':'application/octet-stream','Dropbox-API-Arg':dArg({path:`${RG.dir}/${folder}/${x.id}.json`,mode:{'.tag':'add'},autorename:true,mute:true})},body:JSON.stringify(o,null,1)});
+ if(!r.ok)throw new Error('up');const d=await api(at,'files/delete_v2',{path:x._p});if(!d.ok&&d.status!==409)throw new Error('del')}
+$('sheet').addEventListener('click',async ev=>{if(!edit||edit.mode!=='rag')return;const b=ev.target.closest('[data-ra],[data-rs]');if(!b||b.disabled)return;
+ const id=b.dataset.ra||b.dataset.rs,x=RG.list.find(y=>y.id===id);if(!x)return;
+ if(b.dataset.rs){if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Conferma scarto';return}b.disabled=true;
+  try{await ragMove(x,'scartate',{...x,scartata:new Date().toISOString()})}catch(e){b.disabled=false;b.textContent='Scarta';b.dataset.ok='';toast('Dropbox non raggiungibile: riprova');return}
+  RG.list=RG.list.filter(y=>y!==x);ragBadge();ragSheet();toast(`Scartata: ${x.user} ${eur(-Math.abs(x.v))}`);return}
+ if(ACCT!=='pd'){toast('Passa prima al conto Paolo-Daniela');return}
+ const sel=[...$('sheet').querySelectorAll('[data-rc]')].find(s=>s.dataset.rc===id),c=cat(sel&&sel.value);if(!c){if(sel)sel.focus();toast('Scegli il capitolo');return}
+ b.disabled=true;b.textContent='Salvataggio…';const mid='r'+id.replace(/[^0-9A-Za-z]/g,'');
+ if(!S.mov.some(m=>m.id===mid)){S.mov.push({id:mid,cat:c.id,d:x.d,v:-Math.abs(x.v),t:[x.t,'registrata da '+x.user].filter(Boolean).join(' · '),pm:'Bancomat',by:x.user});reindex()}
+ if(!await ragSave()){b.disabled=false;b.textContent='Approva';toast('Salvataggio su Dropbox non riuscito: la spesa resta in attesa, riprova');return}
+ try{await ragMove(x,'approvate',{...x,cat:c.id,cap:full(c),approvata:new Date().toISOString()})}catch(e){}
+ RG.list=RG.list.filter(y=>y!==x);ragBadge();ragSheet();toast(`Approvata: ${x.user} ${eur(-Math.abs(x.v))}`)});
+/* chiave Dropbox per il Worker: collegamento separato, non tocca quello di questo browser */
+$('sheet').addEventListener('click',async ev=>{const id=ev.target.id;
+ if(id==='k-go'){const w=window.open('about:blank','_blank');const url=await startAuth();if(w)w.location=url;else location.href=url;$('k-step2').hidden=false;setTimeout(()=>$('k-code').focus(),300)}
+ if(id==='k-ok'){const c=$('k-code').value.trim();if(!c){$('k-code').focus();return}ev.target.disabled=true;try{const r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',body:new URLSearchParams({code:c,grant_type:'authorization_code',code_verifier:pkce,client_id:DBX.key})});if(!r.ok)throw new Error('code');const j=await r.json();$('k-key').value=j.refresh_token;$('k-out').hidden=false;$('k-step2').hidden=true}catch(e){ev.target.disabled=false;toast('Codice non valido o scaduto: riprova dal punto 1')}}
+ if(id==='k-copy'){try{await navigator.clipboard.writeText($('k-key').value);toast('Chiave copiata')}catch(e){$('k-key').select();toast('Seleziona e copia la chiave')}}});
+const APPV='202612071830';let upShown=false;
 async function checkUpdate(){if(upShown||location.protocol==='file:')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APPV){upShown=true;$('tmsg').textContent='Nuova versione dell\'app disponibile';$('undo').hidden=false;$('undo').textContent='Aggiorna';$('undo').onclick=()=>location.reload();$('toast').classList.add('on');clearTimeout(tt)}}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();invPull();checkUpdate()}});checkUpdate();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();invPull();ragPull();checkUpdate()}});checkUpdate();
 status(dbx&&dbx.rt?'Dropbox · lettura…':'Non collegato a Dropbox','');
 render();
-if(dbx&&dbx.rt){pull(true);invPull()}
+if(dbx&&dbx.rt){pull(true);invPull();ragPull()}
+setInterval(()=>{if(document.visibilityState==='visible')ragPull()},120000);
 }
 </script>
 </body>
