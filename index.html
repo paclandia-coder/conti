@@ -287,7 +287,8 @@ td.p{background:repeating-linear-gradient(135deg,var(--az) 0 6px,transparent 6px
 .rpc{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);min-width:52px;justify-content:flex-end}
 .rpc .dot{width:12px;height:12px}
 .rpm{display:none}
-@media(max-width:700px){.rf{grid-template-columns:1fr;gap:4px}.rdif{display:none}.rbar{width:auto}.rpb{display:none}.ytab.rtab th:first-child,.ytab.rtab td:first-child{min-width:0}.rprev{display:none}.rpm{display:block;font-size:11px;color:var(--mute);font-weight:400}.rtab td:first-child small{display:block;margin:2px 0 0}.rtab td{font-size:13px}.rtab td,.rtab th{padding-left:6px;padding-right:6px}}
+.rhint{font-size:12px;color:var(--mute);margin-left:4px} .rcmp th small,.rcmp td.rdif small{display:block;font-size:11px;color:var(--mute);font-weight:400} .rcmp td.rdif.neg small{color:var(--over)} .rspkh{width:96px;padding-right:14px!important} .rspk{display:flex;align-items:flex-end;justify-content:flex-end;gap:3px;height:26px} .rspk i{display:block;width:7px;border-radius:2px 2px 0 0;background:var(--acc);opacity:.85} .rspk i.e{background:#3aa76d} .rcmp{margin-bottom:14px}
+@media(max-width:700px){.rspkh{display:none}.rf{grid-template-columns:1fr;gap:4px}.rdif{display:none}.rbar{width:auto}.rpb{display:none}.ytab.rtab th:first-child,.ytab.rtab td:first-child{min-width:0}.rprev{display:none}.rpm{display:block;font-size:11px;color:var(--mute);font-weight:400}.rtab td:first-child small{display:block;margin:2px 0 0}.rtab td{font-size:13px}.rtab td,.rtab th{padding-left:6px;padding-right:6px}}
 
 
 .ivr{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));gap:12px;align-items:center;border:1px solid var(--line);border-radius:16px;background:var(--bg);padding:12px 16px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
@@ -620,18 +621,18 @@ const RD={};let rdBusy=false;
 function rdLocal(k){try{const o=JSON.parse(localStorage.getItem(ACCTS[k].key));return o&&o.cats?{cats:o.cats,mov:o.mov||[],src:'copia di questo browser'}:null}catch(e){return null}}
 function rdGet(k){if(k===ACCT)return{cats:S.cats,mov:S.mov,src:''};return RD[k]||rdLocal(k)||{cats:[],mov:[],src:'nessun dato'}}
 async function riepPull(){if(rdBusy||!dbx)return;rdBusy=true;try{const at=await token();for(const [k,a] of Object.entries(ACCTS)){if(k===ACCT)continue;const r=await fetch('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{Authorization:'Bearer '+at,'Dropbox-API-Arg':JSON.stringify({path:a.path})}});if(!r.ok)continue;const o=JSON.parse(await r.text()),d=o&&o.dati;if(d&&d.cats)RD[k]={cats:d.cats,mov:d.mov||[],src:'Dropbox, '+new Date().toTimeString().slice(0,5)}}}catch(e){}rdBusy=false;if(ui.v==='riep')render()}
-function riepItems(){const R=ui.r,A=R.acc.filter(k=>ACCTS[k]),multi=A.length>1,out=[];let excl=0;
+function riepItems(Y){if(Y==null)Y=YEAR;const R=ui.r,A=R.acc.filter(k=>ACCTS[k]),multi=A.length>1,out=[];let excl=0;
  /* giroconti tra i conti scelti: esclusi quelli segnati e la loro controparte nell'altro conto (stesso mese, importo opposto) */
  const D={},gcat={},X=new Set();for(const k of A){D[k]=rdGet(k);gcat[k]=new Set(D[k].cats.filter(c=>c.g==='gir').map(c=>c.id))}
- if(multi){const want={};for(const k of A)for(const x of D[k].mov)if(yr(x.d)===YEAR&&x.ga&&x.ga!==k&&A.includes(x.ga)){X.add(x);const kk=x.ga+'|'+x.d.slice(0,7)+'|'+(-x.v).toFixed(2);want[kk]=(want[kk]||0)+1}
-  for(const k of A)for(const x of D[k].mov){if(X.has(x)||yr(x.d)!==YEAR||!gcat[k].has(x.cat))continue;const kk=k+'|'+x.d.slice(0,7)+'|'+x.v.toFixed(2);if(want[kk]>0){want[kk]--;X.add(x)}}}
- for(const k of A){const d=D[k],byCat={};for(const x of d.mov){if(yr(x.d)!==YEAR)continue;(byCat[x.cat]=byCat[x.cat]||[]).push(x)}
-  for(const c of d.cats){if(c.g==='ini')continue;const ys=(c.y&&c.y[YEAR])||[],ms=byCat[c.id]||[];
+ if(multi){const want={};for(const k of A)for(const x of D[k].mov)if(yr(x.d)===Y&&x.ga&&x.ga!==k&&A.includes(x.ga)){X.add(x);const kk=x.ga+'|'+x.d.slice(0,7)+'|'+(-x.v).toFixed(2);want[kk]=(want[kk]||0)+1}
+  for(const k of A)for(const x of D[k].mov){if(X.has(x)||yr(x.d)!==Y||!gcat[k].has(x.cat))continue;const kk=k+'|'+x.d.slice(0,7)+'|'+x.v.toFixed(2);if(want[kk]>0){want[kk]--;X.add(x)}}}
+ for(const k of A){const d=D[k],byCat={};for(const x of d.mov){if(yr(x.d)!==Y)continue;(byCat[x.cat]=byCat[x.cat]||[]).push(x)}
+  for(const c of d.cats){if(c.g==='ini')continue;const ys=(c.y&&c.y[Y])||[],ms=byCat[c.id]||[];
    const link=multi&&c.g==='gir'&&ms.length>0&&ms.every(x=>X.has(x));let prev=0,cons=0,ok=0,part=0,tot=0;
    for(let m=R.f;m<=R.t;m++){const e=ys[m]||{},mm=ms.filter(x=>mon(x.d)===m),keep=mm.filter(x=>!X.has(x));excl+=mm.length-keep.length;
     const cv=keep.length?keep.reduce((a,x)=>a+x.v,0):null,xs=mm.reduce((a,x)=>a+(X.has(x)?x.v:0),0),p=link?null:e.p==null?null:e.p-xs;/* dal preventivo si toglie la parte di giroconto tra i conti */if(p!=null)prev+=p;if(cv!=null)cons+=cv;
     if(p!=null||cv!=null){tot++;if(e.k||(cv!=null&&p!=null&&Math.abs(cv-p)<.005))ok++;else if(cv!=null)part++}}
-   if(tot)out.push({k,c,prev,cons,ok,part,tot})}}
+   if(tot)out.push({k,c,prev,cons,ok,part,tot,y:Y})}}
  return{items:out,excl,multi,A}}
 function riepTree(items,multi){const mode=ui.r.mode,gn=g=>(S.groups.find(x=>x[0]===g)||[g,g])[1],root={kids:new Map()};
  const path=it=>{const c=it.c,s=c.s&&c.s!==SUBAUTO?c.s:'',acc=[it.k,acctName(it.k)];
@@ -645,16 +646,21 @@ function riepTree(items,multi){const mode=ui.r.mode,gn=g=>(S.groups.find(x=>x[0]
  return top}
 const sumOf=(L,f)=>L.reduce((a,x)=>a+x[f],0);
 function rstat(L){const ok=sumOf(L,'ok'),pt=sumOf(L,'part'),tot=sumOf(L,'tot');return{ok,pt,tot,s:tot&&ok===tot?'ok':ok+pt?'part':'open'}}
+function riepYears(A){const ys=new Set([YEAR]);for(const k of A){const d=rdGet(k);for(const x of d.mov)if(x.cat!=='ini')ys.add(yr(x.d));}return[...ys].filter(y=>y>2000).sort((a,b)=>a-b)}
 function renderRiep(){
  if(!ui.r)ui.r={acc:[ACCT],f:0,t:11,mode:'cat'};const R=ui.r;R.acc=R.acc.filter(k=>ACCTS[k]);if(!R.acc.length)R.acc=[ACCT];
- const {items,excl,multi,A}=riepItems(),tree=riepTree(items,multi);
+ const AV=riepYears(R.acc);if(!R.yrs)R.yrs=[YEAR];R.yrs=R.yrs.filter(y=>AV.includes(y)).sort((a,b)=>a-b);if(!R.yrs.length)R.yrs=[YEAR];
+ if(R.yrs.length>1)return renderRiepCmp(AV);const Y=R.yrs[0];
+ const yrow=`<div class="rf"><span>Anni</span><div class="rch">${AV.map(y=>`<button type="button" data-ryr="${y}" aria-pressed="${R.yrs.includes(y)}">${y}</button>`).join('')}<button type="button" data-ryall="1" aria-pressed="${R.yrs.length===AV.length}">Tutti</button><small class="rhint">scegli più anni per confrontarli</small></div></div>`;
+ const {items,excl,multi,A}=riepItems(Y),tree=riepTree(items,multi);
  const nogir=items.filter(i=>i.c.g!=='gir'),gir=items.filter(i=>i.c.g==='gir'),pos=(L,f,s)=>L.reduce((a,x)=>a+(s*x[f]>0?x[f]:0),0);
  const ent=pos(nogir,'cons',1),usc=pos(nogir,'cons',-1),entP=pos(nogir,'prev',1),uscP=pos(nogir,'prev',-1),tr=sumOf(gir,'cons'),trP=sumOf(gir,'prev');
- const per=R.f===0&&R.t===11?`${YEAR}`:R.f===R.t?`${MESI[R.f]} ${YEAR}`:`${MESI[R.f].slice(0,3)}–${MESI[R.t].slice(0,3)} ${YEAR}`,pct=(a,b)=>b?Math.round(a/b*100):null;
+ const per=R.f===0&&R.t===11?`${Y}`:R.f===R.t?`${MESI[R.f]} ${Y}`:`${MESI[R.f].slice(0,3)}–${MESI[R.t].slice(0,3)} ${Y}`,pct=(a,b)=>b?Math.round(a/b*100):null;
  const mo=(id,v)=>`<select id="${id}" aria-label="${id==='r-f'?'Dal mese':'Al mese'}">${MESI.map((n,m)=>`<option value="${m}" ${m===v?'selected':''}>${n}</option>`).join('')}</select>`;
  let h=`<h1>Riepilogo</h1><p class="lead">Preventivo e consuntivo (movimenti registrati) di uno o più conti. Questa pagina legge i dati e non modifica nulla.</p>
  <div class="rflt"><div class="rf"><span>Conti</span><div class="rch">${Object.entries(ACCTS).map(([k,a])=>`<button type="button" data-racc="${k}" aria-pressed="${A.includes(k)}">${esc(a.n)}</button>`).join('')}</div></div>
- <div class="rf"><span>Periodo</span><div class="rch"><label class="rsel">Da ${mo('r-f',R.f)}</label><label class="rsel">a ${mo('r-t',R.t)}</label><button type="button" data-rper="y" aria-pressed="${R.f===0&&R.t===11}">Anno</button>${yr(TODAY)===YEAR&&mon(TODAY)<11?`<button type="button" data-rper="o" aria-pressed="${R.f===0&&R.t===mon(TODAY)}">Fino a oggi</button>`:''}</div></div>
+ <div class="rf"><span>Periodo</span><div class="rch"><label class="rsel">Da ${mo('r-f',R.f)}</label><label class="rsel">a ${mo('r-t',R.t)}</label><button type="button" data-rper="y" aria-pressed="${R.f===0&&R.t===11}">Anno</button>${yr(TODAY)===Y&&mon(TODAY)<11?`<button type="button" data-rper="o" aria-pressed="${R.f===0&&R.t===mon(TODAY)}">Fino a oggi</button>`:''}</div></div>
+ ${yrow}
  <div class="rf"><span>Raggruppa per</span><div class="rch">${[['cat','Categoria'],['cap','Capitolo'],['sub','Sottocategoria']].map(([k,n])=>`<button type="button" data-rmode="${k}" aria-pressed="${R.mode===k}">${n}</button>`).join('')}</div></div></div>
  <div class="bsum"><div><span>Entrate ${per}</span><b class="num">${eur(ent,1)}</b><small>preventivo ${eur(entP,1)}</small></div><div><span>Uscite ${per}</span><b class="num">${eur(usc)}</b><small>preventivo ${eur(uscP)}</small></div><div><span>Giroconti</span><b class="num">${eur(tr,1)}</b><small>preventivo ${eur(trP,1)}</small></div><div><span>Saldo del periodo</span><b class="num">${eur(ent+usc+tr,1)}</b><small>preventivo ${eur(entP+uscP+trP,1)}</small></div><div><span>Uscite sul budget</span><b class="num">${pct(usc,uscP)!=null?pct(usc,uscP)+' %':'—'}</b><small>speso / previsto</small></div></div>
  <div class="keyl"><span><i></i>da sostenere</span><span><i class="h"></i>parziale</span><span><i class="f"></i>chiuse</span>${multi?`<span class="rinfo">Esclusi i giroconti tra i conti scelti${excl?` (${excl} ${excl===1?'movimento':'movimenti'})`:''}</span>`:''}</div>
@@ -665,6 +671,35 @@ function renderRiep(){
   for(const k of n.list)r+=row(k,lv+1,vis&&op);return r};
  h+=tree.length?tree.map(n=>row(n,0,true)).join(''):`<tr><td colspan="5" class="mute">Nessun dato per i filtri scelti.</td></tr>`;
  h+=`</tbody></table></div><p class="hint">La barra mostra il consuntivo rispetto al preventivo (la tacca è il 100 %); in rosso gli scostamenti che peggiorano il saldo. Il saldo iniziale non è conteggiato.</p>`;
+ $('main').innerHTML=h}
+function renderRiepCmp(AV){const R=ui.r,Ys=R.yrs,A=R.acc.filter(k=>ACCTS[k]),multi=A.length>1;let all=[],excl=0;
+ for(const y of Ys){const r=riepItems(y);all=all.concat(r.items);excl+=r.excl}
+ const tree=riepTree(all,multi),vy=(L,y)=>L.reduce((a,x)=>a+(x.y===y?x.cons:0),0),pos=(L,y,s)=>L.reduce((a,x)=>a+(x.y===y&&s*x.cons>0?x.cons:0),0);
+ const nogir=all.filter(i=>i.c.g!=='gir'),gir=all.filter(i=>i.c.g==='gir');
+ const pl=R.f===0&&R.t===11?'anno intero':R.f===R.t?MESI[R.f]:`${MESI[R.f].slice(0,3)}–${MESI[R.t].slice(0,3)}`;
+ const mo=(id,v)=>`<select id="${id}" aria-label="${id==='r-f'?'Dal mese':'Al mese'}">${MESI.map((n,m)=>`<option value="${m}" ${m===v?'selected':''}>${n}</option>`).join('')}</select>`;
+ let h=`<h1>Riepilogo</h1><p class="lead">Confronto tra anni: consuntivo (movimenti registrati) di ogni anno scelto, sullo stesso periodo (${pl}). Apri una riga per vedere il dettaglio. Questa pagina legge i dati e non modifica nulla.</p>
+ <div class="rflt"><div class="rf"><span>Conti</span><div class="rch">${Object.entries(ACCTS).map(([k,a])=>`<button type="button" data-racc="${k}" aria-pressed="${A.includes(k)}">${esc(a.n)}</button>`).join('')}</div></div>
+ <div class="rf"><span>Periodo</span><div class="rch"><label class="rsel">Da ${mo('r-f',R.f)}</label><label class="rsel">a ${mo('r-t',R.t)}</label><button type="button" data-rper="y" aria-pressed="${R.f===0&&R.t===11}">Anno</button></div></div>
+ <div class="rf"><span>Anni</span><div class="rch">${AV.map(y=>`<button type="button" data-ryr="${y}" aria-pressed="${Ys.includes(y)}">${y}</button>`).join('')}<button type="button" data-ryall="1" aria-pressed="${Ys.length===AV.length}">Tutti</button></div></div>
+ <div class="rf"><span>Raggruppa per</span><div class="rch">${[['cat','Categoria'],['cap','Capitolo'],['sub','Sottocategoria']].map(([k,n])=>`<button type="button" data-rmode="${k}" aria-pressed="${R.mode===k}">${n}</button>`).join('')}</div></div></div>
+ <div class="ywrap"><table class="ytab rtab rcmp"><thead><tr><th>Totali</th>${Ys.map(y=>`<th>${y}</th>`).join('')}</tr></thead><tbody>
+ <tr class="rl0"><td>Entrate</td>${Ys.map(y=>`<td class="num">${eur(pos(nogir,y,1),1)}</td>`).join('')}</tr>
+ <tr class="rl0"><td>Uscite</td>${Ys.map(y=>`<td class="num">${eur(pos(nogir,y,-1))}</td>`).join('')}</tr>
+ <tr class="rl0"><td>Giroconti</td>${Ys.map(y=>`<td class="num">${eur(vy(gir,y),1)}</td>`).join('')}</tr>
+ <tr class="rl0 yg"><td>Saldo del periodo</td>${Ys.map(y=>`<td class="num">${eur(vy(all,y),1)}</td>`).join('')}</tr></tbody></table></div>
+ ${multi?`<p class="rinfo">Esclusi i giroconti tra i conti scelti${excl?` (${excl} ${excl===1?'movimento':'movimenti'})`:''}</p>`:''}
+ ${A.filter(k=>k!==ACCT).map(k=>`<p class="rsrc">${esc(acctName(k))}: dati da ${esc(rdGet(k).src)}${!dbx?' — collega Dropbox per averli aggiornati':''}</p>`).join('')}
+ <div class="ywrap"><table class="ytab rtab rcmp"><thead><tr><th>${R.mode==='cap'?'Capitolo':R.mode==='sub'?'Sottocategoria':'Categoria'}</th>${Ys.map(y=>`<th>${y}</th>`).join('')}<th class="rdif">Variazione<small>${Ys[0]} → ${Ys[Ys.length-1]}</small></th><th class="rspkh">Andamento</th></tr></thead><tbody>`;
+ const row=(n,lv,vis)=>{const vals=Ys.map(y=>vy(n.items,y)),f=vals[0],l=vals[vals.length-1],d=l-f,mx=Math.max(...vals.map(Math.abs))||1,key='riep:'+R.mode+':'+n.key,ex=n.list.length>0,op=ui.open.has(key);
+  const pc=Math.abs(f)>.005?Math.round(d/Math.abs(f)*100):null;
+  let r=`<tr class="rl${lv} ${lv===0?'yg':''} ${ex?'rx':''}" ${ex?`data-rkey="${esc(key)}" aria-expanded="${op}" tabindex="0"`:''} ${vis?'':'hidden'}><td style="padding-left:${12+lv*18}px">${ex?'<span class="chev"></span>':''}${esc(n.label)}${[R.mode!=='cat'?n.sm:'',n.note].filter(Boolean).length?`<small>${esc([R.mode!=='cat'?n.sm:'',n.note].filter(Boolean).join(' · '))}</small>`:''}</td>`+
+   vals.map(v=>`<td class="num">${Math.abs(v)<.005?'—':eur(v,1)}</td>`).join('')+
+   `<td class="num rdif ${d<-.005?'neg':''}">${Math.abs(d)<.005?'—':eur(d,1)}${pc!=null&&Math.abs(d)>=.005?`<small>${pc>0?'+':''}${pc} %</small>`:''}</td>`+
+   `<td class="rspkh"><div class="rspk" title="${Ys.map((y,i)=>y+': '+eur(vals[i],1)).join(' · ')}">${vals.map(v=>`<i class="${v<0?'o':'e'}" style="height:${Math.max(Math.round(Math.abs(v)/mx*100),Math.abs(v)>.005?4:0)}%"></i>`).join('')}</div></td></tr>`;
+  for(const k of n.list)r+=row(k,lv+1,vis&&op);return r};
+ h+=tree.length?tree.map(n=>row(n,0,true)).join(''):`<tr><td colspan="${Ys.length+3}" class="mute">Nessun dato per i filtri scelti.</td></tr>`;
+ h+=`</tbody></table></div><p class="hint">Ogni colonna è il consuntivo di quell'anno nel periodo scelto. La variazione confronta l'ultimo anno con il primo: in rosso quando peggiora il saldo (più spese o meno entrate). Le barre mostrano l'andamento anno per anno. Il saldo iniziale non è conteggiato.</p>`;
  $('main').innerHTML=h}
 /* ---------- Investimenti (promemoria) ---------- */
 const TIPI=['Titoli / azioni','ETF','Fondo','PAC','Obbligazioni / BTP','Polizza','Conto deposito','Previdenza','Altro'];
@@ -839,6 +874,8 @@ let lastTap={k:'',t:0};
 $('main').addEventListener('click',ev=>{
  {const b=ev.target.closest('[data-racc]');if(b){const a=ui.r.acc,k=b.dataset.racc;if(a.includes(k)){if(a.length>1)a.splice(a.indexOf(k),1)}else a.push(k);render();if(a.length>1)riepPull();return}
   const md=ev.target.closest('[data-rmode]');if(md){ui.r.mode=md.dataset.rmode;render();return}
+  const ry=ev.target.closest('[data-ryr]');if(ry){const a=ui.r.yrs,y=+ry.dataset.ryr;if(a.includes(y)){if(a.length>1)a.splice(a.indexOf(y),1)}else a.push(y);render();return}
+  const ra=ev.target.closest('[data-ryall]');if(ra){const AV=riepYears(ui.r.acc);ui.r.yrs=ui.r.yrs.length===AV.length?[YEAR]:AV.slice();render();return}
   const pr=ev.target.closest('[data-rper]');if(pr){ui.r.f=0;ui.r.t=pr.dataset.rper==='y'?11:mon(TODAY);render();return}
   const rx=ev.target.closest('tr.rx[data-rkey]');if(rx){const k=rx.dataset.rkey;ui.open.has(k)?ui.open.delete(k):ui.open.add(k);render();return}}
  if(dblMov(ev))return;
@@ -974,7 +1011,7 @@ $('sheet').addEventListener('click',async ev=>{const id=ev.target.id;
  if(id==='k-go'){const w=window.open('about:blank','_blank');const url=await startAuth();if(w)w.location=url;else location.href=url;$('k-step2').hidden=false;setTimeout(()=>$('k-code').focus(),300)}
  if(id==='k-ok'){const c=$('k-code').value.trim();if(!c){$('k-code').focus();return}ev.target.disabled=true;try{const r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',body:new URLSearchParams({code:c,grant_type:'authorization_code',code_verifier:pkce,client_id:DBX.key})});if(!r.ok)throw new Error('code');const j=await r.json();$('k-key').value=j.refresh_token;$('k-out').hidden=false;$('k-step2').hidden=true}catch(e){ev.target.disabled=false;toast('Codice non valido o scaduto: riprova dal punto 1')}}
  if(id==='k-copy'){try{await navigator.clipboard.writeText($('k-key').value);toast('Chiave copiata')}catch(e){$('k-key').select();toast('Seleziona e copia la chiave')}}});
-const APPV='202612071900';let upShown=false;
+const APPV='202612071915';let upShown=false;
 async function checkUpdate(){if(upShown||location.protocol==='file:')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APPV){upShown=true;$('tmsg').textContent='Nuova versione dell\'app disponibile';$('undo').hidden=false;$('undo').textContent='Aggiorna';$('undo').onclick=()=>location.reload();$('toast').classList.add('on');clearTimeout(tt)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();invPull();ragPull();checkUpdate()}});checkUpdate();
 status(dbx&&dbx.rt?'Dropbox · lettura…':'Non collegato a Dropbox','');
