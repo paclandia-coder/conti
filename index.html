@@ -343,6 +343,8 @@ body.dragon{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .ysum td:first-child{background:var(--deep)!important;color:#b9d7f2;font-weight:600}
 .ysum td.neg{color:#ffc9a8}
 .ysum tr.eff td{color:var(--sky)}
+.ysum tr.ecr td{text-align:right;padding-top:6px;padding-bottom:6px}.ysum tr.ecr td:first-child{text-align:left}
+.ecb{display:inline-block;padding:2px 7px;border-radius:6px;background:var(--sky);color:var(--deep);font-size:11px;font-weight:700;text-decoration:none;letter-spacing:.02em}.ecb:hover{filter:brightness(1.1)}.ecw{opacity:.45}.ecno{display:block;font-weight:400;font-size:11px;opacity:.7}
 .ysum tr:last-child td{border-bottom:6px solid var(--bg)}
 tr.yg td{background:var(--soft);font-weight:600;font-size:14px;cursor:pointer;padding-top:11px;padding-bottom:11px}
 tr.yg td:first-child{background:var(--soft)}
@@ -397,7 +399,7 @@ const MESI=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','ag
 const GR=[['ini','Saldo iniziale'],['ent','Entrate'],['auto','Auto'],['casa','Casa e bollette'],['ass','Assicurazioni'],['carte','Carte e pagamenti'],['tasse','Tasse e contributi'],['vita','Famiglia e tempo libero'],['gir','Giroconti e investimenti']];
 const SUBAUTO='Altre spese auto',SALDO0=null,PM=['RID/addebito','Bonifico','Bancomat','Carta di credito','Contanti','Satispay'];let YEAR=2026;
 var COMG=null,COM_APPLY=true;
-const ACCTS={paolo:{n:'Conto Paolo',key:'conti-prova-v5',path:'/conti correnti dati.json'},pd:{n:'Conto Paolo-Daniela',key:'conti-pd-v1',path:'/conti paolo-daniela dati.json'}};
+const ACCTS={paolo:{n:'Conto Paolo',key:'conti-prova-v5',path:'/conti correnti dati.json',ec:'84182'},pd:{n:'Conto Paolo-Daniela',key:'conti-pd-v1',path:'/conti paolo-daniela dati.json',ec:'84578'}};
 const PD_INIT={"groups":[["ini","Saldo iniziale"],["ent","Entrate"],["casa","Casa"],["fam","Famiglia e figli"],["auto","Auto"],["carte","Bancomat e spese bancarie"],["gir","Giroconti e investimenti"]],"cats":[{"id":"ini","n":"Saldo iniziale","g":"ini","s":"","d":1,"y":{"2026":[{"p":null,"k":false,"t":""},{"p":null,"k":false,"t":""},{"p":null,"k":false,"t":""},{"p":null,"k":false,"t":""},{"p":null,"k":false,"t":""},{"p":null,"k":false,"t":""},{"p":null,"k":false,"t":""},{"p":null,"k":false,"t":""},{"p":null,"k":false,"t":""},{"p":null,"k":false,"t":""},{"p":null,"k":false,"t":""},{"p":null,"k":false,"t":""}]}}],"mov":[],"inv":[]};
 let ACCT='paolo';try{const a=localStorage.getItem('conti-acct');if(ACCTS[a])ACCT=a}catch(e){}
 let KEY=ACCTS[ACCT].key;
@@ -605,7 +607,7 @@ function renderAnno(){
  <div class="bsum"><div><span>Entrate ${YEAR}</span><b class="num">${eur(inc,1)}</b></div><div><span>Uscite ${YEAR}</span><b class="num">${eur(out)}</b></div><div><span>Saldo annuale</span><b class="num">${eur(inc+out+tr,1)}</b><small>entrate − uscite, giroconti inclusi</small></div><div><span>Saldo previsto a dicembre</span><b class="num">${eur(f[11])}</b></div><div><span>Saldo effettivo ${cm>=11?'a fine anno':cm>=0?'ad oggi':''}</span><b class="num">${cm>=0?eur(act[Math.min(cm,11)]):'—'}</b></div></div>
  <div class="keyl"><span><i class="f"></i>chiusa</span><span><i class="h"></i>parziale</span><span><i></i>preventivo</span><span class="kn">nota</span><span class="kg">entrata</span>${toolsHtml('anno')}</div>
  <div class="ywrap"><table class="ytab"><thead><tr><th>Capitolo</th>${MESI.map((n,m)=>`<th class="${m===ui.m?'cur':''}">${n.slice(0,3)}</th>`).join('')}<th>Totale</th></tr></thead>
- <tbody class="ysum"><tr><td>Saldo mensile</td>${MESI.map((_,m)=>{const s=stats(m),v=s.net-s.ini;return `<td class="num ${v<0?'neg':''}">${k0(v)}</td>`}).join('')}<td class="num">${k0(MESI.reduce((a,_,m)=>{const s=stats(m);return a+s.net-s.ini},0))}</td></tr>
+ <tbody class="ysum"><tr class="ecr" id="ecrow">${ecRow()}</tr><tr><td>Saldo mensile</td>${MESI.map((_,m)=>{const s=stats(m),v=s.net-s.ini;return `<td class="num ${v<0?'neg':''}">${k0(v)}</td>`}).join('')}<td class="num">${k0(MESI.reduce((a,_,m)=>{const s=stats(m);return a+s.net-s.ini},0))}</td></tr>
  <tr><td>Saldo previsto</td>${f.map(v=>`<td class="num">${k0(v)}</td>`).join('')}<td></td></tr>
  <tr class="eff"><td>Saldo effettivo</td>${act.map((v,m)=>`<td class="num">${m>cm?'':k0(v)}</td>`).join('')}<td></td></tr></tbody><tbody>`;
  const rowY=(c,key,op)=>`<tr class="${c.d>0?'in':''}" data-gk="${key}" ${op?'':'hidden'}><td title="${esc(full(c))}">${esc(c.n)}</td>`+c.m.map((e,m)=>{const s=st(c,m);return `<td class="num c${s==='ok'?' k':s==='part'?' p':used(c,m)?' f':''}${e.t?' n':''}${m===ui.m?' cur':''}" data-id="${c.id}" data-m="${m}" ${e.t?`title="${esc(e.t)}"`:''}>${used(c,m)?k0(eff(c,m)):''}</td>`}).join('')+`<td class="num">${cell(c.m.reduce((a,e,m)=>a+eff(c,m),0))}</td></tr>`;
@@ -614,8 +616,23 @@ function renderAnno(){
   if(g==='auto')for(const sb of subsOf(cs))h+=`<tr class="s" data-gk="${key}" ${op?'':'hidden'}><td colspan="14">${esc(sb)}</td></tr>`+cs.filter(c=>c.s===sb).map(c=>rowY(c,key,op)).join('');
   else h+=cs.map(c=>rowY(c,key,op)).join('')}
  h+='</tbody></table></div>';
- $('main').innerHTML=h;
+ $('main').innerHTML=h;ecLoad();
 }
+/* ---------- Estratti conto PDF (cartella dell'app: /estratti conto/<anno>/<conto>/<anno>-<mm>.pdf) ---------- */
+const EC={};
+const ecKey=()=>ACCT+'|'+YEAR;
+function ecRow(){const e=EC[ecKey()],on=dbx&&dbx.rt;
+ return `<td>Estratto conto${on?'':'<small class="ecno">collega Dropbox</small>'}</td>`+MESI.map((n,m)=>{const u=e&&e.links&&e.links[m];
+  return `<td class="ecc${m===ui.m?' cur':''}">${u?`<a class="ecb" href="${esc(u)}" target="_blank" rel="noopener" title="Estratto conto ${n} ${YEAR}">PDF</a>`:!on?'':(!e||e.busy)?'<span class="ecw">…</span>':'<span class="ecw">—</span>'}</td>`}).join('')+'<td></td>'}
+function ecPaint(){const r=$('ecrow');if(r)r.innerHTML=ecRow()}
+async function ecLoad(){if(!dbx||!dbx.rt||!ACCTS[ACCT].ec)return;const k=ecKey(),e=EC[k];if(e&&(e.busy||Date.now()-e.t<3*3600e3))return;
+ const acct=ACCT,y=YEAR,dir=`/estratti conto/${y}/${ACCTS[acct].ec}`;EC[k]={busy:true,links:e&&e.links||{},t:0};ecPaint();
+ try{const at=await token();const r=await api(at,'files/list_folder',{path:dir});let es=[];if(r.ok){const j=await r.json();es=j.entries||[]}else if(r.status!==409)throw new Error('ec '+r.status);
+  const re=new RegExp('^'+y+'-(\\d\\d)\\.pdf$','i'),links={};
+  await Promise.all(es.map(async x=>{const m=re.exec(x.name);if(!m||x['.tag']!=='file')return;const mi=+m[1]-1;if(mi<0||mi>11)return;
+   const t=await api(at,'files/get_temporary_link',{path:x.path_lower});if(t.ok)links[mi]=(await t.json()).link}));
+  EC[k]={links,t:Date.now()}}catch(err){EC[k]={links:e&&e.links||{},t:Date.now()-3*3600e3+60e3}}
+ if(ui.v==='anno'&&ecKey()===k)ecPaint()}
 /* ---------- Riepilogo (sola lettura, più conti insieme) ---------- */
 const RD={};let rdBusy=false;
 function rdLocal(k){try{const o=JSON.parse(localStorage.getItem(ACCTS[k].key));return o&&o.cats?{cats:o.cats,mov:o.mov||[],src:'copia di questo browser'}:null}catch(e){return null}}
@@ -1011,7 +1028,7 @@ $('sheet').addEventListener('click',async ev=>{const id=ev.target.id;
  if(id==='k-go'){const w=window.open('about:blank','_blank');const url=await startAuth();if(w)w.location=url;else location.href=url;$('k-step2').hidden=false;setTimeout(()=>$('k-code').focus(),300)}
  if(id==='k-ok'){const c=$('k-code').value.trim();if(!c){$('k-code').focus();return}ev.target.disabled=true;try{const r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',body:new URLSearchParams({code:c,grant_type:'authorization_code',code_verifier:pkce,client_id:DBX.key})});if(!r.ok)throw new Error('code');const j=await r.json();$('k-key').value=j.refresh_token;$('k-out').hidden=false;$('k-step2').hidden=true}catch(e){ev.target.disabled=false;toast('Codice non valido o scaduto: riprova dal punto 1')}}
  if(id==='k-copy'){try{await navigator.clipboard.writeText($('k-key').value);toast('Chiave copiata')}catch(e){$('k-key').select();toast('Seleziona e copia la chiave')}}});
-const APPV='202612071915';let upShown=false;
+const APPV='202612081045';let upShown=false;
 async function checkUpdate(){if(upShown||location.protocol==='file:')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APPV){upShown=true;$('tmsg').textContent='Nuova versione dell\'app disponibile';$('undo').hidden=false;$('undo').textContent='Aggiorna';$('undo').onclick=()=>location.reload();$('toast').classList.add('on');clearTimeout(tt)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();invPull();ragPull();checkUpdate()}});checkUpdate();
 status(dbx&&dbx.rt?'Dropbox · lettura…':'Non collegato a Dropbox','');
