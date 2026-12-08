@@ -360,7 +360,7 @@ tr.yg.gin td,tr.yg.gin td:first-child{background:var(--grnk)}
 .ytab td.cur,.ytab th.cur{outline:0}
 .ytab thead th.cur{background:var(--acc);color:#fff}
 .ytab th:first-child,.ytab td:first-child{max-width:230px;min-width:190px}
-@media(min-width:900px){body[data-v=anno] main,body[data-v=anno] .hrow{max-width:1460px}}
+@media(min-width:900px){body[data-v=anno] main,body[data-v=anno] .hrow,body[data-v=carta] main,body[data-v=carta] .hrow{max-width:1460px}}
 @media(min-width:900px) and (max-width:1459px){.ytab{font-size:12px}.ytab th,.ytab td{padding:7px 4px}.ytab th:first-child,.ytab td:first-child{min-width:150px;max-width:180px}.ytab tbody:not(.ysum) tr:not(.yg):not(.s) td:first-child{padding-left:22px}}
 @media(max-width:600px){.ytab th:first-child,.ytab td:first-child{max-width:150px;min-width:130px}}
 .ragb{display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 32px);max-width:1208px;margin:12px auto 0;min-height:48px;border:1px solid #f0c674;background:#fff1d6;color:#6b4500;border-radius:14px;font-weight:600;font-size:15px;padding:6px 14px}
@@ -370,6 +370,33 @@ tr.yg.gin td,tr.yg.gin td:first-child{background:var(--grnk)}
 .rgi .rh span{font-size:15px}
 .rgi .rh b{font-size:18px}
 .rgi .rn{font-size:14px;color:var(--mute);margin-top:-6px}
+.ccm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}
+@media(min-width:560px){.ccm{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:900px){.ccm{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(min-width:1260px){.ccm{grid-template-columns:repeat(12,minmax(0,1fr))}.ccm.ccyr{grid-template-columns:repeat(7,minmax(0,1fr))}}
+.cct{display:grid;gap:3px;text-align:left;border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:8px 10px;min-height:76px;align-content:start}
+.cct:hover{border-color:var(--azline)}
+.cct .ccn{font-size:12px;font-weight:600;color:var(--mute);text-transform:capitalize}
+.cct b{font:500 15px/1.2 "Inter Tight",Inter,sans-serif}
+.cct .ccf{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:11px;color:var(--mute)}
+.cct[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:#fff}
+.cct[aria-pressed=true] .ccn,.cct[aria-pressed=true] .ccf{color:#b9d7f2}
+.cct.none{opacity:.55;cursor:default}
+.cct.warn{border-color:#f0c674}
+.ccreg{color:var(--good);font-weight:600;white-space:nowrap}
+.ccreg.no{color:#b26b00;white-space:normal}
+.cct[aria-pressed=true] .ccreg{color:#9fe3bf}.cct[aria-pressed=true] .ccreg.no{color:#ffd59a}
+.ecb.off{opacity:.45}
+.cctab tr.ccmv td{font-size:12.5px;cursor:pointer}
+.cctab tr.ccmv:hover td{background:var(--soft)}
+.cctab td:first-child small{margin-left:8px}
+.ccedit{font-size:12px;color:var(--acc);font-weight:600}
+.cctab .rbar{width:160px}
+.ccq{display:grid;gap:10px;margin:0 0 8px}
+@media(min-width:700px){.ccq{grid-template-columns:minmax(0,1fr) auto;align-items:center}}
+.ccmv .sub em{font-style:normal;color:var(--acc)}
+.ccmv time small{font-size:11px}
+.bsum u{cursor:pointer;color:#fff}
 </style>
 </head>
 <body>
@@ -385,6 +412,7 @@ tr.yg.gin td,tr.yg.gin td:first-child{background:var(--grnk)}
    <button id="t-anno" data-v="anno" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16M15 4v16"/></svg>Anno</button>
    <button id="t-riep" data-v="riep" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>Riepilogo</button>
    <button id="t-inv" data-v="inv" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Investimenti</button>
+   <button id="t-carta" data-v="carta" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Carta</button>
   </nav>
  </div>
 </header>
@@ -490,7 +518,7 @@ function render(){
  hydrate();reindex();$('yr').value=YEAR;$('acct').value=ui.acct;
  for(const b of $('tabs').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===ui.v);
  document.body.dataset.v=ui.v;
- ({spesa:renderSpesa,mese:renderMese,budget:renderBudget,anno:renderAnno,riep:renderRiep,inv:renderInv})[ui.v]();save();
+ ({spesa:renderSpesa,mese:renderMese,budget:renderBudget,anno:renderAnno,riep:renderRiep,inv:renderInv,carta:renderCarta})[ui.v]();save();
 }
 /* ---------- Spesa: inserimento rapido ---------- */
 const pmOpts=sel=>PM.map(p=>`<option ${p===sel?'selected':''}>${p}</option>`).join('');
@@ -857,7 +885,7 @@ $('sheet').addEventListener('click',ev=>{
 });
 $('sheet').addEventListener('change',ev=>{const i=ev.target;if(/^(m|mv)-ga$/.test(i.id)){const p=i.id.slice(0,-3);$(p+'-gnw').hidden=i.value!=='altro';if(i.value==='altro')$(p+'-gn').focus();return}if(i.id==='mv-g')setTimeout(()=>updGa('mv'));if(i.id==='sv-g'){$('sv-c').innerHTML=mvOpts(i.value,edit.id);mvVis();return}if(i.id==='sv-c'){mvVis();return}if(i.id==='f-gi'){$('f-ix').hidden=!i.checked}if(i.id==='i-ac'){$('i-anw').hidden=i.value!=='altro';if(i.value==='altro')$('i-an').focus()}if(edit&&edit.merge&&/^v-/.test(i.id)){edit.merge=null;$('v-msg').hidden=true;$('sheet').querySelector('.pri').textContent='Salva'}if(i.id==='m-p')updFee('m');if(i.id==='mv-g'){$('mv-c').innerHTML=catOpts(i.value);const c=cat($('mv-c').value);if(c)for(const b of $('f-t').children)b.setAttribute('aria-pressed',(b.dataset.t==='1')===(c.d>0));edit.inc=c?c.d>0:edit.inc}if(i.id==='f-g'){$('f-c').innerHTML=catOptsNew(i.value);newVis()}if(i.id==='f-c'){if(i.value.startsWith('x:')){const id=adopt(i.value);i.innerHTML=catOptsNew($('f-g').value);i.value=id||'__new'}newVis()}if(i.id==='v-g'){$('v-sw').hidden=i.value!=='auto';$('v-nw').hidden=i.value!=='auto'||$('v-s').value!=='__new'}if(i.id==='v-s')$('v-nw').hidden=i.value!=='__new'});
 $('sheet').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.closest('.mvadd')){ev.preventDefault();$('m-add').click()}});
-$('sheet').addEventListener('submit',ev=>{ev.preventDefault();if(!edit)return;
+$('sheet').addEventListener('submit',ev=>{ev.preventDefault();if(!edit||edit.mode==='cc')return;
  if(edit.mode==='mvoce'){const src=cat(edit.id),m=edit.m,g=$('sv-g').value,sv=$('sv-c').value;let dst=cat(sv),nuovo=null;
   if(sv==='__new'){const n=$('sv-n').value.trim();if(!n){$('sv-n').focus();toast('Scrivi il nome del nuovo capitolo');return}const s0=g==='auto'?$('sv-s').value:'';dst=S.cats.find(x=>x.g===g&&(x.s||'')===s0&&vk(x)===n.toLowerCase())||null;if(!dst)nuovo={n,s:s0,d:src.d}}
   else if(sv.startsWith('x:')){const [,k,oid]=sv.split(':');let o=null;try{o=(JSON.parse(localStorage.getItem(ACCTS[k].key)).cats||[]).find(x=>x.id===oid)}catch(e){}if(!o){toast('Capitolo non trovato, riprova');return}dst=S.cats.find(x=>x.g===g&&(x.s||'')===(o.s||'')&&vk(x)===vk(o))||null;if(!dst)nuovo={n:o.n,s:o.s||'',d:o.d||src.d}}
@@ -964,7 +992,7 @@ $('main').addEventListener('submit',ev=>{if(ev.target.id!=='q')return;ev.prevent
  snap(`Registrato: ${full(c)} ${eur(val,1)}`);const nx={id:nid(),cat:c.id,d,v:val,t:$('q-n').value.trim()||(v===0?'chiusa a zero':''),pm:$('q-p').value};setGa(nx,'q');S.mov.push(nx);addFee(nx,'q');if(genI)mkInv(c,Math.abs(val),d,genSc);if(v===0)c.m[mon(d)].k=true;
  reindex();save();if(!$('q-nw').hidden){renderSpesa()}else{$('q-v').value='';$('q-n').value='';if($('q-gi')){$('q-gi').checked=false;$('q-sc').value='';$('q-scw').hidden=true}}$('chips').innerHTML=topChips().map(x=>`<button type="button" data-chip="${x.id}">${esc(full(x))}</button>`).join('');qside();$('q-v').blur()});
 $('undo').addEventListener('click',()=>{const h=hist.pop();if(h){S=JSON.parse(h);hydrate();if(edit&&$('mv')){reindex();$('mv').innerHTML=sheetMovs()}else render()}$('toast').classList.remove('on')});
-$('tabs').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;ui.v=b.dataset.v;render();scrollTo(0,0);if(ui.v==='inv')invPull();if(ui.v==='riep')riepPull()});
+$('tabs').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;ui.v=b.dataset.v;render();scrollTo(0,0);if(ui.v==='inv')invPull();if(ui.v==='riep')riepPull();if(ui.v==='carta')ccOpen()});
 $('acct').addEventListener('change',ev=>switchAcct(ev.target.value));
 const lastUps={};
 async function switchAcct(a){if(a===ui.acct||!ACCTS[a])return;close();if(wt){clearTimeout(wt);wt=null;await dbxUp()}
@@ -1028,9 +1056,241 @@ $('sheet').addEventListener('click',async ev=>{const id=ev.target.id;
  if(id==='k-go'){const w=window.open('about:blank','_blank');const url=await startAuth();if(w)w.location=url;else location.href=url;$('k-step2').hidden=false;setTimeout(()=>$('k-code').focus(),300)}
  if(id==='k-ok'){const c=$('k-code').value.trim();if(!c){$('k-code').focus();return}ev.target.disabled=true;try{const r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',body:new URLSearchParams({code:c,grant_type:'authorization_code',code_verifier:pkce,client_id:DBX.key})});if(!r.ok)throw new Error('code');const j=await r.json();$('k-key').value=j.refresh_token;$('k-out').hidden=false;$('k-step2').hidden=true}catch(e){ev.target.disabled=false;toast('Codice non valido o scaduto: riprova dal punto 1')}}
  if(id==='k-copy'){try{await navigator.clipboard.writeText($('k-key').value);toast('Chiave copiata')}catch(e){$('k-key').select();toast('Seleziona e copia la chiave')}}});
-const APPV='202612081045';let upShown=false;
+/* CC_CLASSIFY: regole per classificare i movimenti della carta di credito.
+   Ogni regola: [espressione, categoria (id dei gruppi dell'app), sottocategoria, capitolo].
+   La sottocategoria "@auto" vuol dire: l'auto di Paolo in quella data (Santa Fe fino al 2022, Rav4 dal 2023). */
+const CC_AUTO=d=>+d.slice(0,4)<=2022?'Santa Fe':'Rav4';
+const CC_RULES=[
+ // auto
+ [/tamoil|\beni\b|eni ?station|\bq8\b|\besso\b|\bshell\b|\bip\b.*(stazione|carbur)|stazione carburanti|\bapi\b.*carbur|carburant|commissione rifornimento|\bagip\b|\btotal ?erg\b|\berg\b|repsol|\bpv\b|^pv\d|dedem spa - pv|lom\d{3}/,'auto','@auto','Carburante'],
+ [/city motors|toyo|autofficina|effepi auto|officina/,'auto','@auto','Tagliando'],
+ [/gommauto|pneumatic|gommist/,'auto','@auto','Gomme'],
+ [/centro revisioni/,'auto','@auto','Revisione'],
+ [/car ?wash|carwash|autolavaggio/,'auto','Altre spese auto','Lavaggio'],
+ [/easypark|park|parcheg|parcometro|autosilo|garage milano|abaco spa|s\.?c\.?t\.? group|sct - comune|a\.ge\.s|p trento e trieste|sempione s milan|consorzio forestale/,'auto','Altre spese auto','Parcheggi'],
+ [/satap|autostrad|telepass|pedagg/,'auto','Altre spese auto','Pedaggi'],
+ [/mister auto|ricambi/,'auto','Altre spese auto','Ricambi e accessori'],
+ // telefono e casa
+ [/iliad|ho-mobile|ho\.mobile|tim passepartout|telecom italia|tim retail|vodafone|windtre|\bwind\b/,'casa','','Bollette telefono'],
+ [/\bobi\b|leroy ?merlin|\blm lissone|bricoman|brico|ferrament|giardinaggio|bestway|n\.c\.giardinaggio|ikea(?! carugate food)|kasanova|happy casa|casa store|mantica|homeimport|acqua & sapone|tigota|ecovacs|sport\. edilizia/,'casa','','Casa e bricolage'],
+ // tasse e pubblica amministrazione
+ [/pagopa|nexi pagamenti/,'tasse','','PagoPA'],
+ [/anagrafe|servizio spid|comune di/,'tasse','','Comune e documenti'],
+ // spese mediche
+ [/farmac|farma acquisition|parafarm/,'gmxal4itf','','Farmacia'],
+ [/dentist|odontost/,'gmxal4itf','','Dentista'],
+ [/humanitas|synlab|laboratorio analisi|polo diagnostico|alliance medica|centro medico|asst |fatebenefratelli|asur |reha lombardia|centro borromeo|lega it\. per la lotta/,'gmxal4itf','','Visite e analisi'],
+ [/grandvision|salmoiraghi|ottic/,'gmxal4itf','','Ottico'],
+ // banca
+ [/rinnovo carta|quota carta/,'gmx8z2fpv','','Quota carta'],
+ // abbonamenti
+ [/netflix|amazon prime|apple\.com|microsoft|dropbox|spotify|disney|dazn|\bnow ?tv|google ?(one|storage|play)|kobo software|paddle\.net|aruba|youtube|mojang|nintendo/,'vita','','Abbonamenti e app'],
+ // trasporti
+ [/trenord|trenitalia|italo|\batm\b|a\.t\.m\.|atm milan|mycicero|mobilita|metro |mta nyct|atac|gruppo torinese traspo|snav|funicolare|atc s\.r\.l|staianoaut|belbim|uber|taxi|bovisiom\. - mombello|fd napoli|itinere|binario srl|bluwater|aer lingus|turkish|airlines|ryanair|easyjet|wizz|vueling|alitalia|ita airways|milan airports|seggiovia|aeroporto|airport/,'vita','','Viaggi e trasporti'],
+ [/booking|hotel|albergo|airbnb|relais|resort|stab\.? balneare|stabilimento balnea|balneare|giri beach|sun beach|smartbox|garenta|cars on booking/,'vita','','Vacanze'],
+ // svago
+ [/ticketone|eventim|vivaticket|midaticket|uci cinemas|cinema|karting|juventus|bowling|paintball|fever|spa groane|terme|canevaworld|top of the rock|statue cruises|napoli sotterranea|park gell|ciudad artes|zero gravity|k1 speed|biglietteria|fieramilano|sisal|lottomatica|game|steam|playstation|instantgami|diveesports|bookstore|libreria|feltrinelli|mondadori|strumentimusicali|room voluntaris|kaymakli|family cave|goreme/,'vita','','Svago e spettacoli'],
+ // sport
+ [/iscrizioneonline|njuko|endu\.net|engagigo|nyrr|sportograf|decathlon|maxi ?sport|df sport|nike|foot locker|mr ?tennis|trigeasport|nencinispor|asd |tennis|cera racing|boxeur des rues|joma/,'vita','','Sport'],
+ // vestiti e cura persona
+ [/city garments|sorelle ramonda|alcott|piazza italia|jd milan|pittarosso|zalando|pull & bear|ovs|tezenis|terranova|upim|cotton&silk|king find your|porter good stuff|fanatics|gruppo negozi|baldassare|bep s|yourneck|boxercarr|sergiobonel|aumai|coin|zara|h&m|primark|calzedonia|intimissimi|bershka|stradivarius/,'vita','','Vestiti'],
+ [/sephora|barber|parrucch|kozmetik|ink studio|cattivi maestri|douglas|kiko/,'vita','','Cura della persona'],
+ [/gioiell|madeingift|etsy|regal/,'vita','','Regali'],
+ [/mediaworld|unieuro|backmarket|mediamarkt|euronics|nital|apple store|dk commerce|airalo/,'vita','','Elettronica'],
+ // spesa alimentare
+ [/esselunga|carrefour|crf market|iperal|eurospin|si con te|conad|lidl|\baldi\b|\bpam\b|coop|tigros|u2 |iperstore|gs s\.p\.a|supermercat|market|banco fresco|caseificio|macelleria|macellaio|riseria|apicoltori|prosciutteria|co\.import|mercato centrale|bottega dell oliva|dispensa emilia|enoteca|cantina colognola|cantina veneta|wholefds|imperal|crai|despar|famila|penny|md spa|in'?s mercato|mornati|giannini mornati|agritalia|magnoberta|margaritell|carozzi giovanni|\bdem srl|panificio(?! past\. baller)|pane trita|briciolina|anticadisti/,'vita','','Spesa'],
+ // bar e pasticcerie
+ [/caff[eè]|\bbar\b|pasticceria|pasticceriaorsenigo|pit stop|cafe|bacio di panna|dolcezze|dolci magie|genuina|briciolina|mood monza|baguette|holli bar|macha|chef express|autogrill|miami caffe|xu jean|gelat|cocacola|ikea carugate food|ads villarboit|parch centro lago|panificio past/,'vita','','Bar e pasticcerie'],
+ // ristoranti
+ [/pizz|sushi|ristor|trattoria|osteria|tratto|mc ?donald|mcd |burger|kfc|popeyes|shake shack|old wild west|kebab|kebap|sum(up)? memo|grill|braceria|birrific|birreria|brewing|rosita|galletto|locanda|cantuccio|baitella|lampu|giggetto|buongust|spontini|tonnarello|cacio|sirtaki|pentola magica|kaori|miho|arigato|wang srls|poss |found srl|found restaurant|fish and drink|bistrot|garden bistrot|cao s grill|beccaccia|galera eno|pollicino|piscinin|le bun|wei sushi|charlie srl|zio p|da silvia|silviapizzeria|nonno ciccio|gerest|quinto quarto|negramaro|sunset srl|il borgo|capri rooftop|bice|tst |coco bongo|tapetes|tequila king|guacamole|merpago|mediterrania|opium mar|mr malt|argot|ko\.bo food|toasteria|chiringuito|central station|anima e vino|pipi e patate|le girafe|royal restaurant|alba societa|deer di chaudhry|luna rossa|apollo di bicja|jollyblue|al pedrieu|armonia cantina|fraschetta|prosciut|cerliani|ramazan|sur restoran|cavdarlar|afara gida|euro gold|gran caffe|la mora|mec shopping|la pioppa|sq |naif sas|molice|ciku|kzemos|benedusi|casa invest|sp claudiobonsai|nuova sidap|lom$|lahf|jfkt|mokabi|giannini|vento si sardegna|b & v srl|cbf srl|c\.i\.p\.|m\.g\.m\.|tandem srl|pane trita|bitq|la cipolla|maregia|stab\. balneare|osteria|vavallo|giri beach|palombini|colotti|mancini claudio|opiatti|il cantuccio|piazza|camera a sud|ix mexico|le terrazze|roest|granfamiglia/,'vita','','Ristoranti'],
+ // acquisti online
+ [/amazon|amzn|amz |paypal|ebay|aliexpress|shein|temu|www\./,'vita','','Acquisti online'],
+];
+const CC_ONLINE_ABROAD=/amazon|amzn|netflix|booking|ticketone|eventim|apple|microsoft|mojang|kobo|nintendo|paypal|zalando|madeingift|etsy|airbnb|cars on booking|homeimport|aer lingus|nyx cocacola/;
+function ccNorm(d){return d.toLowerCase().replace(/\s+/g,' ').trim()}
+/* chiave esercente: serve per applicare la stessa classificazione a tutti i movimenti dello stesso esercente */
+function ccKey(desc){let s=ccNorm(desc).replace(/\s[a-z]$/,'');s=s.replace(/\S*\d\S*/g,' ').replace(/[^a-zà-ÿ&' .\/-]/g,' ').replace(/\s+/g,' ').trim();
+ const w=s.split(' ').filter(Boolean);return w.slice(0,3).join(' ')||ccNorm(desc)}
+function ccClassify(m){const d=ccNorm(m.desc),cc=(/\s([a-z])$/.exec(d)||[])[1]||'';
+ for(const [re,g,s,c] of CC_RULES)if(re.test(d)){
+  /* all'estero (paese diverso da Italia e Lussemburgo) ristoranti, bar e svago diventano Vacanze */
+  if(cc&&!/[il]/.test(cc)&&!CC_ONLINE_ABROAD.test(d)&&g==='vita'&&/Ristoranti|Bar|Spesa|Svago|Viaggi/.test(c))return{g:'vita',s:'',c:'Vacanze'};
+  return{g,s:s==='@auto'?CC_AUTO(m.d):s,c}}
+ if(cc&&!/[il]/.test(cc)&&!CC_ONLINE_ABROAD.test(d))return{g:'vita',s:'',c:'Vacanze'};
+ return{g:'dacl',s:'',c:'Da classificare'}}
+/* CC_PARSE: legge il testo di un estratto conto Nexi (PDF) e ne ricava totale, bollo, addebito e movimenti */
+async function ccPdfLines(pdfjs,buf){const doc=await pdfjs.getDocument({data:buf,isEvalSupported:false}).promise,out=[];
+ for(let p=1;p<=doc.numPages;p++){const pg=await doc.getPage(p),tc=await pg.getTextContent(),rows=[];
+  for(const it of tc.items){if(!it.str||!it.str.trim())continue;const x=it.transform[4],y=it.transform[5],w=it.width||0;
+   let r=rows.find(r=>Math.abs(r.y-y)<2.5);if(!r){r={y,it:[]};rows.push(r)}r.it.push({x,w,s:it.str})}
+  rows.sort((a,b)=>b.y-a.y);
+  /* movimenti in valuta: la descrizione sta un po' più in alto della data, la commissione di conversione un po' più in basso */
+  const dre=/^\s*\d\d\/\d\d\/\d\d\s*$/;
+  for(const r of rows){if(!r.it.length)continue;r.it.sort((a,b)=>a.x-b.x);const d=r.it[0];if(!dre.test(d.s))continue;const txt=r.it.filter(t=>t.s.trim()).slice(1);if(!txt.length||!/^-?\s?[\d.]+,\d\d$/.test(txt[0].s.trim()))continue;
+   const lim=txt[0].x,cand=rows.filter(o=>o!==r&&Math.abs(o.y-r.y)<6&&o.it.length&&o.it.every(t=>t.x>d.x+d.w-1&&t.x<lim)&&!/^Commissione/.test(o.it.map(t=>t.s).join('').trim())).sort((a,b)=>b.y-a.y);
+   if(cand[0]){r.it.push(...cand[0].it);cand[0].it=[]}}
+  for(const r of rows){if(!r.it.length)continue;r.it.sort((a,b)=>a.x-b.x);let s='',end=null;for(const t of r.it){if(end!=null){const g=t.x-end;s+=g>6?'   ':g>.8?' ':''}s+=t.s;end=t.x+t.w}out.push(s)}}
+ return out}
+const ccNum=s=>parseFloat(s.replace(/\s/g,'').replace(/\./g,'').replace(',','.'));
+function ccParseLines(lines){const t=lines.join('\n'),g=re=>{const m=re.exec(t);return m?m[1]:null};
+ const rx=/^\s*(\d\d)\/(\d\d)\/(\d\d)\s{2,}(.+?)\s{2,}(-?\s?[\d.]+,\d\d)(\s{2,}.*)?$/;const mov=[];let on=false;
+ for(const ln of lines){if(ln.includes('DETTAGLIO DEI SUOI MOVIMENTI')){on=true;continue}
+  if(/TOTALE SPESE|RIEPILOGO DEI SUOI|DOCUMENTO DI SINTESI/.test(ln))on=false;if(!on)continue;
+  const m=rx.exec(ln);if(!m||/Debito residuo/.test(m[4]))continue;
+  mov.push({d:`20${m[3]}-${m[2]}-${m[1]}`,desc:m[4].replace(/\s+/g,' ').trim(),imp:Math.round(ccNum(m[5])*100)/100,val:(m[6]||'').trim()})}
+ const tot=g(/Totale spese con carte a saldo\s+(-?[\d.]+,\d\d)/),b=g(/Imposta di bollo\s+([\d.]+,\d\d)/),a=g(/TOTALE ADDEBITO SUL SUO C\/C\s+([\d.]+,\d\d)/);
+ const r={totale:tot!=null?ccNum(tot):null,bollo:b!=null?ccNum(b):0,addebito:a!=null?ccNum(a):null,dataAddebito:g(/In data\s+(\d+ \w+ \d{4})/)||'',movimenti:mov};
+ const s=Math.round(mov.reduce((x,m)=>x+m.imp,0)*100)/100;r.ok=r.totale!=null&&Math.abs(s-r.totale)<.005;return r}
+/* ---------- Dettagli carta di credito: estratti conto Nexi (cartella dell'app: /carta di credito/<anno>/<anno>-<mm>.pdf) ----------
+   I movimenti letti dai PDF stanno nel file "/carta di credito/dettagli carta.json", separato dai dati dei conti: questa pagina non tocca mai le registrazioni dei conti. */
+const CC={path:'/carta di credito/dettagli carta.json',dir:'/carta di credito',ls:'conti-carta-v1',d:null,rev:null,last:null,busy:false,files:{},links:{},reading:false,scanT:0,err:''};
+try{const o=JSON.parse(localStorage.getItem(CC.ls));if(o&&o.d&&o.d.mesi){CC.d=o.d;CC.rev=o.rev||null;CC.last=o.last||null}}catch(e){}
+const ccLocal=()=>{try{localStorage.setItem(CC.ls,JSON.stringify({d:CC.d,rev:CC.rev,last:CC.last}))}catch(e){}};
+const CCG={vita:'Famiglia e tempo libero',casa:'Casa e bollette',auto:'Auto',tasse:'Tasse e contributi',gmxal4itf:'Spese mediche',gmx8z2fpv:'Spese bancarie',carte:'Carte e pagamenti',ass:'Assicurazioni',dacl:'Da classificare'};
+const ccGn=g=>{const x=S.groups.find(y=>y[0]===g);return x?x[1]:CCG[g]||g};
+const ccGo=g=>{if(g==='dacl')return 1e4;const i=S.groups.findIndex(y=>y[0]===g);return i<0?9e3:i};
+function ccCl(m){const d=CC.d||{};return(d.man&&d.man[m.id])||(d.regole&&d.regole[ccKey(m.desc)])||ccClassify(m)}
+const ccCap=cl=>(cl.s?cl.s+' · ':'')+cl.c;
+const ccMk=k=>MESI[+k.slice(5,7)-1];
+/* tutti i movimenti, con la classificazione */
+function ccAll(){const out=[];if(!CC.d)return out;for(const [k,o] of Object.entries(CC.d.mesi))for(const m of o.movimenti)out.push({k,y:+k.slice(0,4),mi:+k.slice(5,7)-1,m,cl:ccCl(m)});return out}
+function ccYears(){const ys=new Set();if(CC.d)for(const k in CC.d.mesi)ys.add(+k.slice(0,4));for(const k in CC.files)ys.add(+k.slice(0,4));return[...ys].sort((a,b)=>a-b)}
+/* addebito registrato nel Conto Paolo (capitolo "Carta di credito") nel mese dopo quello delle spese */
+function ccRegMap(){const d=rdGet('paolo'),ids=new Set(d.cats.filter(c=>vk(c)==='carta di credito').map(c=>c.id)),o={};
+ for(const x of d.mov){if(!ids.has(x.cat))continue;let y=yr(x.d),m=mon(x.d)-1;if(m<0){m=11;y--}const k=`${y}-${pad2(m+1)}`;o[k]=(o[k]||0)-x.v}return o}
+/* --- Dropbox --- */
+async function ccDown(at){const r=await fetch('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{Authorization:'Bearer '+at,'Dropbox-API-Arg':JSON.stringify({path:CC.path})}});
+ if(r.status===409)return null;if(!r.ok)throw new Error('cc '+r.status);const meta=JSON.parse(r.headers.get('Dropbox-API-Result')||'{}');return{d:JSON.parse(await r.text()),rev:meta.rev}}
+async function ccBackup(at){try{await api(at,'files/copy_v2',{from_path:CC.path,to_path:`${BK.dir}/dettagli carta ${stamp()}.json`,autorename:true});
+ const r=await api(at,'files/list_folder',{path:BK.dir});if(!r.ok)return;const L=(await r.json()).entries.filter(e=>e['.tag']==='file'&&e.name.toLowerCase().startsWith('dettagli carta')).sort((a,b)=>b.name.localeCompare(a.name));
+ for(const e of L.slice(BK.keep))await api(at,'files/delete_v2',{path:e.path_lower})}catch(e){}}
+let ccT=null;function ccSave(){CC.d.salvato=new Date().toISOString();ccLocal();clearTimeout(ccT);ccT=setTimeout(ccUp,600)}
+async function ccUp(retry){if(!dbx||!dbx.rt||!CC.d)return;if(CC.busy){clearTimeout(ccT);ccT=setTimeout(ccUp,800);return}CC.busy=true;
+ try{const at=await token();if(CC.rev)await ccBackup(at);const body=JSON.stringify(CC.d);
+  const r=await fetch('https://content.dropboxapi.com/2/files/upload',{method:'POST',headers:{Authorization:'Bearer '+at,'Content-Type':'application/octet-stream','Dropbox-API-Arg':JSON.stringify({path:CC.path,mode:CC.rev?{'.tag':'update',update:CC.rev}:{'.tag':'add'},autorename:false,mute:true})},body});
+  if(r.status===409&&!retry){const f=await ccDown(at);if(f){const R=f.d,L=CC.d;CC.d={...R,mesi:{...L.mesi,...R.mesi},regole:{...(R.regole||{}),...(L.regole||{})},man:{...(R.man||{}),...(L.man||{})}};CC.rev=f.rev}else CC.rev=null;CC.busy=false;return ccUp(true)}
+  if(!r.ok)throw new Error('up '+r.status);CC.rev=(await r.json()).rev;CC.last=body;ccLocal();CC.err=''}catch(e){CC.err='Dettagli carta: salvataggio su Dropbox non riuscito';toast(CC.err)}CC.busy=false}
+async function ccPull(){if(!dbx||!dbx.rt||CC.busy)return;CC.busy=true;let ch=false;
+ try{const at=await token();const f=await ccDown(at);if(f&&f.rev!==CC.rev){CC.d=f.d;CC.rev=f.rev;CC.last=JSON.stringify(f.d);ccLocal();ch=true}else if(!f&&!CC.d){CC.d={app:'conti-carta',v:1,mesi:{},regole:{},man:{}}}CC.err=''}catch(e){CC.err='Dropbox non raggiungibile'}
+ CC.busy=false;if(ch&&ui.v==='carta'&&!edit)render();ccScan()}
+async function ccScan(force){if(!dbx||!dbx.rt||!CC.d)return;if(!force&&Date.now()-CC.scanT<5*60e3){ccLinks();return}CC.scanT=Date.now();
+ try{const at=await token();let r=await api(at,'files/list_folder',{path:CC.dir,recursive:true}),es=[];if(!r.ok)return;let j=await r.json();es=j.entries;
+  while(j.has_more){r=await api(at,'files/list_folder/continue',{cursor:j.cursor});if(!r.ok)break;j=await r.json();es=es.concat(j.entries)}
+  const files={};for(const e of es){const m=/^(\d{4})-(\d\d)\.pdf$/i.exec(e.name);if(e['.tag']==='file'&&m&&+m[2]>=1&&+m[2]<=12)files[`${m[1]}-${m[2]}`]=e.path_lower}
+  CC.files=files;const nw=Object.keys(files).filter(k=>!CC.d.mesi[k]).sort();if(nw.length)await ccRead(nw)}catch(e){}
+ if(ui.v==='carta'&&!edit)render();ccLinks()}
+/* link temporanei di Dropbox per aprire i PDF (valgono 4 ore: rinnovati ogni 3) */
+async function ccLinks(){if(!dbx||!dbx.rt)return;const y=ui.cc&&ui.cc.y!=='all'?ui.cc.y:null;const ks=Object.keys(CC.files).filter(k=>(y==null||+k.slice(0,4)===y)&&!(CC.links[k]&&Date.now()-CC.links[k].t<3*3600e3));if(!ks.length)return;
+ try{const at=await token();await Promise.all(ks.map(async k=>{const t=await api(at,'files/get_temporary_link',{path:CC.files[k]});if(t.ok)CC.links[k]={u:(await t.json()).link,t:Date.now()}}))}catch(e){}
+ if(ui.v==='carta'&&!edit)for(const a of document.querySelectorAll('[data-ccpdf]')){const l=CC.links[a.dataset.ccpdf];if(l){a.href=l.u;a.classList.remove('off')}}}
+/* lettura dei PDF nuovi con pdf.js */
+let PDFJS=null;async function ccPdfjs(){if(!PDFJS){const v='4.10.38',b=`https://cdn.jsdelivr.net/npm/pdfjs-dist@${v}/legacy/build/`;PDFJS=await import(b+'pdf.min.mjs');PDFJS.GlobalWorkerOptions.workerSrc=b+'pdf.worker.min.mjs'}return PDFJS}
+async function ccRead(keys,again){if(CC.reading)return;CC.reading=true;let n=0,bad=[];if(ui.v==='carta'&&!edit)render();
+ try{const pj=await ccPdfjs(),at=await token();
+  for(const k of keys){const r=await fetch('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{Authorization:'Bearer '+at,'Dropbox-API-Arg':JSON.stringify({path:CC.files[k]})}});if(!r.ok){bad.push(k);continue}
+   const p=ccParseLines(await ccPdfLines(pj,new Uint8Array(await r.arrayBuffer())));p.movimenti.forEach((m,i)=>m.id=k+'-'+pad2(i+1));
+   CC.d.mesi[k]={totale:p.totale,bollo:p.bollo,addebito:p.addebito,dataAddebito:p.dataAddebito,movimenti:p.movimenti,letto:new Date().toISOString().slice(0,10),...(p.ok?{}:{controlla:true})};n++;if(!p.ok)bad.push(k)}}
+ catch(e){toast('Lettura dei PDF non riuscita: riprova più tardi')}
+ CC.reading=false;if(n){ccSave();toast(again?`Riletto ${ccMk(keys[0])} ${keys[0].slice(0,4)}`:n===1?`Letto l'estratto conto della carta di ${ccMk(keys[0])} ${keys[0].slice(0,4)}`:`Letti ${n} estratti conto della carta`)}
+ if(bad.length)setTimeout(()=>toast(`Controlla ${bad.map(k=>ccMk(k)+' '+k.slice(0,4)).join(', ')}: il totale dei movimenti non torna con il PDF`),3500);if(ui.v==='carta'&&!edit)render()}
+/* --- pagina --- */
+function ccOpen(){if(!dbx||!dbx.rt)return;ccPull();riepPull().then(()=>{if(ui.v==='carta'&&!edit)render()})}
+
+const ccBar=(v,max)=>`<div class="rbw"><span class="rpb"><span class="ok" style="width:${max?Math.max(1,Math.round(Math.abs(v)/max*100)):0}%"></span></span></div>`;
+function renderCarta(){
+ if(!ui.cc)ui.cc={y:YEAR,yy:YEAR,m:null,mode:'cat',q:'',dacl:false,cap:null};const U=ui.cc;if(U.yy!==YEAR){U.yy=YEAR;U.y=YEAR;U.m=null}
+ const YS=ccYears();if(U.y!=='all'&&YS.length&&!YS.includes(U.y)){U.y=YS.includes(yr(TODAY))?yr(TODAY):YS[YS.length-1];U.m=null}
+ const on=dbx&&dbx.rt,all=ccAll(),Y=U.y,inY=x=>Y==='all'||x.y===Y,per=all.filter(x=>inY(x)&&(U.m==null||Y==='all'?(U.m==null||x.y===U.m):x.mi===U.m));
+ const reg=ccRegMap(),mesi=CC.d?CC.d.mesi:{},ks=Object.keys(mesi).filter(k=>Y==='all'||+k.slice(0,4)===Y);
+ const tot=per.reduce((a,x)=>a+x.m.imp,0),kSel=ks.filter(k=>U.m==null||(Y==='all'?+k.slice(0,4)===U.m:+k.slice(5,7)-1===U.m)),addb=kSel.reduce((a,k)=>a+(mesi[k].addebito||0),0),boll=kSel.reduce((a,k)=>a+(mesi[k].bollo||0),0);
+ const dc=per.filter(x=>x.cl.g==='dacl'),pl=U.m==null?(Y==='all'?'tutti gli anni':Y):(Y==='all'?U.m:`${MESI[U.m]} ${Y}`);
+ let h=`<h1>Dettagli carta di credito</h1><p class="lead">Estratti conto Nexi della carta di Paolo, addebitati sul Conto Paolo verso il 15 del mese dopo. Le spese sono divise in categorie, sottocategorie e capitoli in automatico: tocca un movimento per cambiarne la classificazione.</p>`;
+ if(!CC.d)return $('main').innerHTML=h+`<div class="empty"><h2>${on?'Lettura da Dropbox…':'Collega Dropbox'}</h2><p>${on?'Sto leggendo i dettagli della carta.':'I dettagli della carta stanno nella cartella dell\'app su Dropbox: tocca il pallino in alto per collegarla.'}</p></div>`;
+ h+=`<div class="rflt"><div class="rf"><span>Anno</span><div class="rch">${YS.map(y=>`<button type="button" data-ccy="${y}" aria-pressed="${Y===y}">${y}</button>`).join('')}<button type="button" data-ccy="all" aria-pressed="${Y==='all'}">Tutti</button></div></div>
+ <div class="rf"><span>Vista</span><div class="rch">${[['cat','Per categoria'],['mesi',Y==='all'?'Anno per anno':'Mese per mese'],['mov','Movimenti']].map(([k,n])=>`<button type="button" data-ccmode="${k}" aria-pressed="${U.mode===k}">${n}</button>`).join('')}</div></div></div>`;
+ /* riquadri dei mesi (o degli anni) con PDF e controllo dell'addebito */
+ const tiles=Y==='all'?YS.map(y=>{const kk=Object.keys(mesi).filter(k=>+k.slice(0,4)===y),t=all.filter(x=>x.y===y).reduce((a,x)=>a+x.m.imp,0);return `<button type="button" class="cct" data-ccm="${y}" aria-pressed="${U.m===y}"><span class="ccn">${y}</span><b class="num">${eur(t)}</b><span class="ccf">${kk.length} ${kk.length===1?'mese':'mesi'}</span></button>`}).join('')
+  :MESI.map((n,mi)=>{const k=`${Y}-${pad2(mi+1)}`,o=mesi[k],f=CC.files[k],l=CC.links[k],rv=reg[k];let rg='';
+   if(o&&o.addebito!=null&&rv!=null)rg=Math.abs(rv-o.addebito)<.005?`<span class="ccreg" title="Addebito di ${eur(o.addebito)} registrato nel Conto Paolo">✓ nel conto</span>`:`<span class="ccreg no" title="Nel Conto Paolo: ${eur(rv)}; estratto conto: ${eur(o.addebito)}">conto ${k0(rv)}</span>`;
+   else if(!o&&rv!=null)rg=`<span class="ccreg no" title="Manca il PDF; nel Conto Paolo è registrato un addebito di ${eur(rv)}">manca il PDF</span>`;
+   const pdf=f?`<a class="ecb${l?'':' off'}" data-ccpdf="${k}" href="${l?esc(l.u):'#'}" target="_blank" rel="noopener" title="Estratto conto carta ${n} ${Y}">PDF</a>`:'';
+   return `<button type="button" class="cct${o?'':' none'}${o&&o.controlla?' warn':''}" data-ccm="${mi}" aria-pressed="${U.m===mi}" ${o?'':'disabled'}><span class="ccn">${n.slice(0,3)}</span><b class="num">${o?eur(o.totale??0):'—'}</b><span class="ccf">${pdf}${rg}</span></button>`}).join('');
+ h+=`<div class="ccm${Y==='all'?' ccyr':''}">${tiles}</div>`;
+ h+=`<div class="bsum"><div><span>Speso ${esc(String(pl))}</span><b class="num">${eur(tot)}</b><small>${per.length} movimenti</small></div><div><span>Addebitato sul conto</span><b class="num">${eur(addb)}</b><small>imposta di bollo ${eur(boll)}</small></div>${U.m==null&&kSel.length?`<div><span>Media al mese</span><b class="num">${eur(tot/kSel.length)}</b><small>su ${kSel.length} ${kSel.length===1?'mese':'mesi'}</small></div>`:''}<div><span>Da classificare</span><b class="num">${eur(dc.reduce((a,x)=>a+x.m.imp,0))}</b><small>${dc.length} movimenti${dc.length?' · <u data-ccdacl="1">vedi</u>':''}</small></div></div>`;
+ if(CC.reading)h+='<p class="rinfo">Lettura dei nuovi estratti conto in corso…</p>';
+ if(!on)h+='<p class="rsrc">Non collegato a Dropbox: dati di questo browser. Collega Dropbox (pallino in alto) per aprire i PDF e leggere i mesi nuovi.</p>';
+ if(U.mode==='cat')h+=ccTreeHtml(per,tot);else if(U.mode==='mesi')h+=ccMesiHtml(all,Y,YS,reg,mesi);else h+=ccMovHtml(per);
+ h+=`<p class="hint">Per un mese nuovo basta mettere il PDF in <b>Applicazioni › gestione conto corrente › carta di credito › ${yr(TODAY)}</b> con il nome <b>${yr(TODAY)}-mm.pdf</b>: l'app lo legge da sola alla prossima apertura di questa pagina. La classificazione che scegli per un esercente vale anche per i mesi futuri.</p>`;
+ $('main').innerHTML=h;ccLinks()}
+function ccTreeHtml(per,tot){const root=new Map();
+ for(const x of per){const c=x.cl,p=[[c.g,ccGn(c.g)],...(c.s?[[c.s,c.s]]:[]),[c.c,c.c],[ccKey(x.m.desc),null]];let lv=root,key='';
+  for(const [k,l] of p){key+=(key?'>':'')+k;if(!lv.has(k))lv.set(k,{key,label:l,kids:new Map(),xs:[],t:0});const n=lv.get(k);n.xs.push(x);n.t+=x.m.imp;if(n.label==null)n.label=x.m.desc.replace(/\s+[A-Z]$/,'');lv=n.kids}}
+ const top=[...root.values()].sort((a,b)=>ccGo(a.key)-ccGo(b.key)||b.t-a.t),max=Math.max(1,...top.map(n=>Math.abs(n.t)));
+ return `<div class="keyl"><span>Apri una categoria per vedere sottocategorie, capitoli, esercenti e movimenti</span>${toolsHtml('ccx')}</div><div class="ywrap"><table class="ytab rtab cctab"><thead><tr><th>Categoria · capitolo · esercente</th><th>Importo</th><th class="rdif">%</th><th class="rdif">Mov.</th><th class="rbar"></th></tr></thead><tbody>${top.length?top.map(n=>ccRow(n,0,max,tot)).join(''):'<tr><td colspan="5" class="mute">Nessun movimento nel periodo scelto.</td></tr>'}</tbody></table></div>`}
+/* righe dell'albero: categoria > (sottocategoria) > capitolo > esercente > movimenti */
+function ccRow(n,lv,max,tot){const leaf=!n.kids.size,k='ccx:'+n.key,op=ui.open.has(k),pc=tot?Math.round(n.t/tot*1000)/10:0;
+ let r=`<tr class="rl${lv?1:0} ${lv===0?'yg':''} rx" data-rkey="${esc(k)}" aria-expanded="${op}" tabindex="0"><td style="padding-left:${12+lv*18}px"><span class="chev"></span>${esc(n.label)}${leaf&&n.xs.length>1?`<small>${n.xs.length} mov.</small>`:''}</td><td class="num">${eur(n.t)}</td><td class="num rdif">${pc.toLocaleString('it-IT')} %</td><td class="num rdif">${n.xs.length}</td><td class="rbar">${lv===0?ccBar(n.t,max):''}</td></tr>`;
+ if(!op)return r;
+ if(leaf)return r+n.xs.slice().sort((a,b)=>b.m.d.localeCompare(a.m.d)).map(x=>`<tr class="ccmv" data-ccid="${esc(x.m.id)}" tabindex="0" title="Tocca per cambiare la classificazione"><td style="padding-left:${12+(lv+1)*18}px">${dshort(x.m.d)} ${x.m.d.slice(2,4)} · ${esc(x.m.desc)}${x.m.val?`<small>${esc(x.m.val.split(/\s{2,}/)[0])}</small>`:''}</td><td class="num">${eur(x.m.imp)}</td><td class="rdif"></td><td class="rdif"></td><td class="rbar"><span class="ccedit">cambia</span></td></tr>`).join('');
+ return r+[...n.kids.values()].sort((a,b)=>b.t-a.t).map(c=>ccRow(c,lv+1,max,tot)).join('')}
+function ccMesiHtml(all,Y,YS,reg,mesi){const cols=Y==='all'?YS:MESI.map((_,i)=>i),ci=x=>Y==='all'?x.y:x.mi,lab=c=>Y==='all'?c:MESI[c].slice(0,3),xs=all.filter(x=>Y==='all'||x.y===Y);
+ const kOf=c=>Y==='all'?null:`${Y}-${pad2(c+1)}`,sumK=(c,f)=>Y==='all'?Object.keys(mesi).filter(k=>+k.slice(0,4)===c).reduce((a,k)=>a+(mesi[k][f]||0),0):(mesi[kOf(c)]||{})[f];
+ const G=new Map();for(const x of xs){const g=x.cl.g,cap=ccCap(x.cl);if(!G.has(g))G.set(g,new Map());const cm=G.get(g);if(!cm.has(cap))cm.set(cap,{});const o=cm.get(cap);o[ci(x)]=(o[ci(x)]||0)+x.m.imp}
+ const cell=(v,a='')=>`<td class="num"${a}>${v?k0(v):''}</td>`,tt=o=>cols.reduce((a,c)=>a+(o[c]||0),0);
+ let h=`<div class="keyl">${toolsHtml('ccm')}</div><div class="ywrap"><table class="ytab"><thead><tr><th>Capitolo</th>${cols.map(c=>`<th>${lab(c)}</th>`).join('')}<th>Totale</th></tr></thead><tbody class="ysum">`;
+ if(Y!=='all')h+=`<tr class="ecr"><td>Estratto conto</td>${cols.map(c=>{const k=kOf(c),l=CC.links[k];return `<td class="ecc">${CC.files[k]?`<a class="ecb${l?'':' off'}" data-ccpdf="${k}" href="${l?esc(l.u):'#'}" target="_blank" rel="noopener">PDF</a>`:'<span class="ecw">—</span>'}</td>`}).join('')}<td></td></tr>`;
+ const totC=c=>xs.reduce((a,x)=>a+(ci(x)===c?x.m.imp:0),0);
+ h+=`<tr><td>Totale spese</td>${cols.map(c=>cell(totC(c))).join('')}${cell(xs.reduce((a,x)=>a+x.m.imp,0))}</tr><tr><td>Addebito (con bollo)</td>${cols.map(c=>cell(sumK(c,'addebito'))).join('')}${cell(cols.reduce((a,c)=>a+(sumK(c,'addebito')||0),0))}</tr>`;
+ if(Y!=='all')h+=`<tr class="eff"><td>Nel Conto Paolo</td>${cols.map(c=>{const k=kOf(c),r=reg[k],a=(mesi[k]||{}).addebito;return `<td class="num">${r==null?'':a!=null&&Math.abs(r-a)<.005?'✓':k0(r)}</td>`}).join('')}<td></td></tr>`;
+ h+='</tbody><tbody>';
+ for(const g of [...G.keys()].sort((a,b)=>ccGo(a)-ccGo(b))){const cm=G.get(g),key='ccm:'+g,op=ui.open.has(key),go={};for(const o of cm.values())for(const c in o)go[c]=(go[c]||0)+o[c];
+  h+=`<tr class="yg" data-key="${key}" aria-expanded="${op}" tabindex="0"><td><span class="chev"></span>${esc(ccGn(g))}<small>${cm.size}</small></td>${cols.map(c=>cell(go[c])).join('')}${cell(tt(go))}</tr>`;
+  for(const [cap,o] of [...cm.entries()].sort((a,b)=>tt(b[1])-tt(a[1])))h+=`<tr data-gk="${key}" ${op?'':'hidden'}><td title="${esc(cap)}">${esc(cap)}</td>${cols.map(c=>o[c]?`<td class="num c" data-ccf="${c}|${esc(g+'|'+cap)}">${k0(o[c])}</td>`:'<td></td>').join('')}${cell(tt(o))}</tr>`}
+ return h+'</tbody></table></div><p class="hint">Tocca un importo per vedere i movimenti di quel capitolo in quel mese.</p>'}
+function ccMovHtml(per){const U=ui.cc;U._per=per;
+ return `<div class="ccq"><label class="fld"><span hidden>Cerca</span><input id="cc-q" type="search" placeholder="Cerca esercente o capitolo" value="${esc(U.q)}" autocomplete="off"></label><div class="rch"><button type="button" data-ccdacl="1" aria-pressed="${U.dacl}">Solo da classificare</button>${U.cap?`<button type="button" data-cccap="" aria-pressed="true">${esc(U.cap.split('|').slice(1).join('|'))} ✕</button>`:''}</div></div><div id="ccmvl">${ccMovList()}</div>`}
+function ccMovList(){const U=ui.cc,q=U.q.trim().toLowerCase();let L=U._per||[];
+ if(U.cap){const i=U.cap.indexOf('|'),g=U.cap.slice(0,i),cap=U.cap.slice(i+1);L=L.filter(x=>x.cl.g===g&&ccCap(x.cl)===cap)}if(U.dacl)L=L.filter(x=>x.cl.g==='dacl');
+ if(q)L=L.filter(x=>x.m.desc.toLowerCase().includes(q)||ccCap(x.cl).toLowerCase().includes(q)||ccGn(x.cl.g).toLowerCase().includes(q));
+ L=L.slice().sort((a,b)=>b.m.d.localeCompare(a.m.d)||b.m.id.localeCompare(a.m.id));const shown=L.slice(0,U.lim||300),t=L.reduce((a,x)=>a+x.m.imp,0),D=CC.d;
+ return `<p class="rinfo">${L.length} movimenti · ${eur(t)}</p><div class="mvl">${shown.map(x=>`<div class="qi ccmv" data-ccid="${esc(x.m.id)}" tabindex="0"><time datetime="${x.m.d}">${dshort(x.m.d)}<br><small>${x.m.d.slice(0,4)}</small></time><span><span class="nm">${esc(x.m.desc)}</span><span class="sub">${esc(ccGn(x.cl.g))} · ${esc(ccCap(x.cl))}${(D.man||{})[x.m.id]||(D.regole||{})[ccKey(x.m.desc)]?' · <em>scelta da te</em>':''}</span></span><b class="num">${eur(x.m.imp)}</b><span></span></div>`).join('')||'<p class="mute">Nessun movimento.</p>'}</div>${L.length>shown.length?`<button type="button" class="add" data-ccmore="1">Mostra altri ${Math.min(300,L.length-shown.length)}</button>`:''}`}
+/* --- pannello: cambia la classificazione --- */
+function ccFind(id){for(const [k,o] of Object.entries(CC.d.mesi))for(const m of o.movimenti)if(m.id===id)return m;return null}
+function ccSheet(id){const m=ccFind(id);if(!m)return;const cl=ccCl(m),key=ccKey(m.desc),all=ccAll(),same=all.filter(x=>ccKey(x.m.desc)===key);edit={mode:'cc',id};
+ const gs=S.groups.filter(g=>!['ini','ent','gir'].includes(g[0]));for(const g of Object.keys(CCG))if(!gs.some(x=>x[0]===g)&&(g==='dacl'||all.some(x=>x.cl.g===g)))gs.push([g,CCG[g]]);
+ const own=CC.d.man&&CC.d.man[id],rule=CC.d.regole&&CC.d.regole[key];
+ $('sheet').innerHTML=`<div class="grab"></div><h2>${esc(m.desc)}</h2><div class="mo">${dshort(m.d)} ${m.d.slice(0,4)} · ${eur(m.imp)}${m.val?' · '+esc(m.val.split(/\s{2,}/)[0]):''}</div>
+ <label class="fld">Categoria<select id="cc-g">${gs.map(([k,n])=>`<option value="${k}" ${k===cl.g?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
+ <div class="two"><label class="fld">Sottocategoria<input id="cc-s" list="cc-sl" value="${esc(cl.s||'')}" placeholder="facoltativa"></label><label class="fld">Capitolo<input id="cc-c" list="cc-cl" value="${esc(cl.c)}"></label></div><datalist id="cc-sl"></datalist><datalist id="cc-cl"></datalist>
+ <label class="tg">Vale per tutti i movimenti di “${esc(key)}” (${same.length}), anche futuri<input type="checkbox" id="cc-all" ${own?'':'checked'}></label>
+ ${own||rule?`<button type="button" class="mini" id="cc-reset">Torna alla classificazione automatica</button>`:''}
+ <p class="mute">La classificazione resta nei dettagli della carta: non cambia nulla nei conti.</p>
+ <div class="acts"><button type="button" id="f-x">Annulla</button><button type="button" class="pri" id="cc-ok">Salva</button></div>`;ccLists();openScrim()}
+function ccLists(){const g=$('cc-g').value,all=ccAll(),caps=new Set(),subs=new Set();for(const x of all)if(x.cl.g===g){caps.add(x.cl.c);if(x.cl.s)subs.add(x.cl.s)}
+ for(const c of S.cats)if(c.g===g){caps.add(c.n);if(c.s)subs.add(c.s)}
+ $('cc-cl').innerHTML=[...caps].sort((a,b)=>a.localeCompare(b,'it')).map(c=>`<option value="${esc(c)}">`).join('');$('cc-sl').innerHTML=[...subs].sort((a,b)=>a.localeCompare(b,'it')).map(c=>`<option value="${esc(c)}">`).join('')}
+$('sheet').addEventListener('change',ev=>{if(edit&&edit.mode==='cc'&&ev.target.id==='cc-g')ccLists()});
+$('sheet').addEventListener('click',ev=>{if(!edit||edit.mode!=='cc')return;const id=ev.target.id;if(id!=='cc-ok'&&id!=='cc-reset')return;
+ const m=ccFind(edit.id),key=ccKey(m.desc),D=CC.d;D.man=D.man||{};D.regole=D.regole||{};const allK=$('cc-all').checked;
+ if(id==='cc-reset'){delete D.man[m.id];if(allK)delete D.regole[key];ccSave();close();render();toast('Classificazione automatica ripristinata');return}
+ const c=$('cc-c').value.trim();if(!c){$('cc-c').focus();toast('Scrivi il capitolo');return}const cl={g:$('cc-g').value,s:$('cc-s').value.trim(),c};
+ if(allK){D.regole[key]=cl;for(const x of ccAll())if(ccKey(x.m.desc)===key)delete D.man[x.m.id]}else D.man[m.id]=cl;
+ ccSave();close();render();toast(`${ccGn(cl.g)} · ${ccCap(cl)}${allK?' per tutti i movimenti di “'+key+'”':''}`)});
+/* eventi della pagina */
+$('main').addEventListener('click',ev=>{if(ui.v!=='carta')return;const U=ui.cc;if(ev.target.closest('[data-ccy],[data-ccmode],[data-ccm],[data-ccdacl],[data-cccap],[data-ccmore],[data-ccf],[data-ccid]'))ev.stopPropagation();
+ if(ev.target.closest('a[data-ccpdf]')){const a=ev.target.closest('a');if(a.classList.contains('off')){ev.preventDefault();toast(dbx&&dbx.rt?'Sto preparando il collegamento al PDF: riprova tra un attimo':'Collega Dropbox per aprire i PDF');ccLinks()}ev.stopPropagation();return}
+ const y=ev.target.closest('[data-ccy]');if(y){U.y=y.dataset.ccy==='all'?'all':+y.dataset.ccy;U.m=null;U.cap=null;U.lim=0;render();return}
+ const md=ev.target.closest('[data-ccmode]');if(md){U.mode=md.dataset.ccmode;U.cap=null;render();return}
+ const t=ev.target.closest('[data-ccm]');if(t){const v=+t.dataset.ccm;U.m=U.m===v?null:v;U.lim=0;render();return}
+ const dc=ev.target.closest('[data-ccdacl]');if(dc){U.mode='mov';U.dacl=dc.tagName==='U'?true:!U.dacl;render();return}
+ const cp=ev.target.closest('[data-cccap]');if(cp){U.cap=null;render();return}
+ const mo=ev.target.closest('[data-ccmore]');if(mo){U.lim=(U.lim||300)+300;$('ccmvl').innerHTML=ccMovList();return}
+ const f=ev.target.closest('[data-ccf]');if(f){const [c,...r]=f.dataset.ccf.split('|');U.m=+c;U.cap=r.join('|');U.mode='mov';U.lim=0;render();scrollTo(0,0);return}
+ const mv=ev.target.closest('[data-ccid]');if(mv){ccSheet(mv.dataset.ccid);return}},true);
+$('main').addEventListener('input',ev=>{if(ev.target.id!=='cc-q')return;ui.cc.q=ev.target.value;ui.cc.lim=0;$('ccmvl').innerHTML=ccMovList()});
+const APPV='202612081245';let upShown=false;
 async function checkUpdate(){if(upShown||location.protocol==='file:')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APPV){upShown=true;$('tmsg').textContent='Nuova versione dell\'app disponibile';$('undo').hidden=false;$('undo').textContent='Aggiorna';$('undo').onclick=()=>location.reload();$('toast').classList.add('on');clearTimeout(tt)}}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();invPull();ragPull();checkUpdate()}});checkUpdate();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();invPull();ragPull();checkUpdate();if(ui.v==='carta')ccOpen()}});checkUpdate();
 status(dbx&&dbx.rt?'Dropbox · lettura…':'Non collegato a Dropbox','');
 render();
 if(dbx&&dbx.rt){pull(true);invPull();ragPull()}
