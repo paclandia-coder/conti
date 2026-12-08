@@ -1180,7 +1180,7 @@ async function ccScan(force){if(!dbx||!dbx.rt||!CC.d)return;if(!force&&Date.now(
   CC.files=files;const nw=Object.keys(files).filter(k=>!CC.d.mesi[k]).sort();if(nw.length)await ccRead(nw)}catch(e){}
  if(ui.v==='carta'&&!edit)render();ccLinks()}
 /* link temporanei di Dropbox per aprire i PDF (valgono 4 ore: rinnovati ogni 3) */
-async function ccLinks(){if(!dbx||!dbx.rt)return;const y=ui.cc&&ui.cc.y!=='all'?ui.cc.y:null;const ks=Object.keys(CC.files).filter(k=>(y==null||+k.slice(0,4)===y)&&!(CC.links[k]&&Date.now()-CC.links[k].t<3*3600e3));if(!ks.length)return;
+async function ccLinks(){if(!dbx||!dbx.rt)return;const y=ui.cc&&ui.cc.ys.length===1?ui.cc.ys[0]:null;if(ui.cc&&y==null)return;const ks=Object.keys(CC.files).filter(k=>(y==null||+k.slice(0,4)===y)&&!(CC.links[k]&&Date.now()-CC.links[k].t<3*3600e3));if(!ks.length)return;
  try{const at=await token();await Promise.all(ks.map(async k=>{const t=await api(at,'files/get_temporary_link',{path:CC.files[k]});if(t.ok)CC.links[k]={u:(await t.json()).link,t:Date.now()}}))}catch(e){}
  if(ui.v==='carta'&&!edit)for(const a of document.querySelectorAll('[data-ccpdf]')){const l=CC.links[a.dataset.ccpdf];if(l){a.href=l.u;a.classList.remove('off')}}}
 /* lettura dei PDF nuovi con pdf.js */
@@ -1198,18 +1198,19 @@ function ccOpen(){if(!dbx||!dbx.rt)return;ccPull();riepPull().then(()=>{if(ui.v=
 
 const ccBar=(v,max)=>`<div class="rbw"><span class="rpb"><span class="ok" style="width:${max?Math.max(1,Math.round(Math.abs(v)/max*100)):0}%"></span></span></div>`;
 function renderCarta(){
- if(!ui.cc)ui.cc={y:YEAR,yy:YEAR,m:null,mode:'cat',q:'',dacl:false,cap:null};const U=ui.cc;if(U.yy!==YEAR){U.yy=YEAR;U.y=YEAR;U.m=null}
- const YS=ccYears();if(U.y!=='all'&&YS.length&&!YS.includes(U.y)){U.y=YS.includes(yr(TODAY))?yr(TODAY):YS[YS.length-1];U.m=null}
- const on=dbx&&dbx.rt,all=ccAll(),Y=U.y,inY=x=>Y==='all'||x.y===Y,per=all.filter(x=>inY(x)&&(U.m==null||Y==='all'?(U.m==null||x.y===U.m):x.mi===U.m));
- const reg=ccRegMap(),mesi=CC.d?CC.d.mesi:{},ks=Object.keys(mesi).filter(k=>Y==='all'||+k.slice(0,4)===Y);
+ if(!ui.cc)ui.cc={ys:[YEAR],yy:YEAR,m:null,mode:'cat',q:'',dacl:false,cap:null};const U=ui.cc;if(U.yy!==YEAR){U.yy=YEAR;U.ys=[YEAR];U.m=null}
+ const YS=ccYears();U.ys=U.ys.filter(y=>YS.includes(y)).sort((a,b)=>a-b);if(!U.ys.length&&YS.length){U.ys=[YS.includes(yr(TODAY))?yr(TODAY):YS[YS.length-1]];U.m=null}
+ /* un solo anno: riquadri dei mesi; più anni: riquadri degli anni scelti */
+ const on=dbx&&dbx.rt,all=ccAll(),Y=U.ys.length===1?U.ys[0]:'all',inY=x=>U.ys.includes(x.y),per=all.filter(x=>inY(x)&&(U.m==null||Y==='all'?(U.m==null||x.y===U.m):x.mi===U.m));
+ const reg=ccRegMap(),mesi=CC.d?CC.d.mesi:{},ks=Object.keys(mesi).filter(k=>U.ys.includes(+k.slice(0,4)));
  const tot=per.reduce((a,x)=>a+x.m.imp,0),kSel=ks.filter(k=>U.m==null||(Y==='all'?+k.slice(0,4)===U.m:+k.slice(5,7)-1===U.m)),addb=kSel.reduce((a,k)=>a+(mesi[k].addebito||0),0),boll=kSel.reduce((a,k)=>a+(mesi[k].bollo||0),0);
- const dc=per.filter(x=>x.cl.g==='dacl'),pl=U.m==null?(Y==='all'?'tutti gli anni':Y):(Y==='all'?U.m:`${MESI[U.m]} ${Y}`);
+ const dc=per.filter(x=>x.cl.g==='dacl'),pl=U.m==null?(Y==='all'?(U.ys.length===YS.length?'tutti gli anni':U.ys.join(', ')):Y):(Y==='all'?U.m:`${MESI[U.m]} ${Y}`);
  let h=`<h1>Dettagli carta di credito</h1><p class="lead">Estratti conto Nexi della carta di Paolo, addebitati sul Conto Paolo verso il 15 del mese dopo. Le spese sono divise in categorie, sottocategorie e capitoli in automatico: tocca un movimento per cambiarne la classificazione.</p>`;
  if(!CC.d)return $('main').innerHTML=h+`<div class="empty"><h2>${on?'Lettura da Dropbox…':'Collega Dropbox'}</h2><p>${on?'Sto leggendo i dettagli della carta.':'I dettagli della carta stanno nella cartella dell\'app su Dropbox: tocca il pallino in alto per collegarla.'}</p></div>`;
- h+=`<div class="rflt"><div class="rf"><span>Anno</span><div class="rch">${YS.map(y=>`<button type="button" data-ccy="${y}" aria-pressed="${Y===y}">${y}</button>`).join('')}<button type="button" data-ccy="all" aria-pressed="${Y==='all'}">Tutti</button></div></div>
+ h+=`<div class="rflt"><div class="rf"><span>Anno</span><div class="rch">${YS.map(y=>`<button type="button" data-ccy="${y}" aria-pressed="${U.ys.includes(y)}">${y}</button>`).join('')}<button type="button" data-ccy="all" aria-pressed="${U.ys.length===YS.length}">Tutti</button><small class="rhint">tocca più anni per confrontarli</small></div></div>
  <div class="rf"><span>Vista</span><div class="rch">${[['cat','Per categoria'],['mesi',Y==='all'?'Anno per anno':'Mese per mese'],['mov','Movimenti']].map(([k,n])=>`<button type="button" data-ccmode="${k}" aria-pressed="${U.mode===k}">${n}</button>`).join('')}</div></div></div>`;
  /* riquadri dei mesi (o degli anni) con PDF e controllo dell'addebito */
- const tiles=Y==='all'?YS.map(y=>{const kk=Object.keys(mesi).filter(k=>+k.slice(0,4)===y),t=all.filter(x=>x.y===y).reduce((a,x)=>a+x.m.imp,0);return `<button type="button" class="cct" data-ccm="${y}" aria-pressed="${U.m===y}"><span class="ccn">${y}</span><b class="num">${eur(t)}</b><span class="ccf">${kk.length} ${kk.length===1?'mese':'mesi'}</span></button>`}).join('')
+ const tiles=Y==='all'?U.ys.map(y=>{const kk=Object.keys(mesi).filter(k=>+k.slice(0,4)===y),t=all.filter(x=>x.y===y).reduce((a,x)=>a+x.m.imp,0);return `<button type="button" class="cct" data-ccm="${y}" aria-pressed="${U.m===y}"><span class="ccn">${y}</span><b class="num">${eur(t)}</b><span class="ccf">${kk.length} ${kk.length===1?'mese':'mesi'}</span></button>`}).join('')
   :MESI.map((n,mi)=>{const k=`${Y}-${pad2(mi+1)}`,o=mesi[k],f=CC.files[k],l=CC.links[k],rv=reg[k];let rg='';
    if(o&&o.addebito!=null&&rv!=null)rg=Math.abs(rv-o.addebito)<.005?`<span class="ccreg" title="Addebito di ${eur(o.addebito)} registrato nel Conto Paolo">✓ nel conto</span>`:`<span class="ccreg no" title="Nel Conto Paolo: ${eur(rv)}; estratto conto: ${eur(o.addebito)}">conto ${k0(rv)}</span>`;
    else if(!o&&rv!=null)rg=`<span class="ccreg no" title="Manca il PDF; nel Conto Paolo è registrato un addebito di ${eur(rv)}">manca il PDF</span>`;
@@ -1219,7 +1220,7 @@ function renderCarta(){
  h+=`<div class="bsum"><div><span>Speso ${esc(String(pl))}</span><b class="num">${eur(tot)}</b><small>${per.length} movimenti</small></div><div><span>Addebitato sul conto</span><b class="num">${eur(addb)}</b><small>imposta di bollo ${eur(boll)}</small></div>${U.m==null&&kSel.length?`<div><span>Media al mese</span><b class="num">${eur(tot/kSel.length)}</b><small>su ${kSel.length} ${kSel.length===1?'mese':'mesi'}</small></div>`:''}<div><span>Da classificare</span><b class="num">${eur(dc.reduce((a,x)=>a+x.m.imp,0))}</b><small>${dc.length} movimenti${dc.length?' · <u data-ccdacl="1">vedi</u>':''}</small></div></div>`;
  if(CC.reading)h+='<p class="rinfo">Lettura dei nuovi estratti conto in corso…</p>';
  if(!on)h+='<p class="rsrc">Non collegato a Dropbox: dati di questo browser. Collega Dropbox (pallino in alto) per aprire i PDF e leggere i mesi nuovi.</p>';
- if(U.mode==='cat')h+=ccTreeHtml(per,tot);else if(U.mode==='mesi')h+=ccMesiHtml(all,Y,YS,reg,mesi);else h+=ccMovHtml(per);
+ if(U.mode==='cat')h+=ccTreeHtml(per,tot);else if(U.mode==='mesi')h+=ccMesiHtml(all,Y,U.ys,reg,mesi);else h+=ccMovHtml(per);
  h+=`<p class="hint">Per un mese nuovo basta mettere il PDF in <b>Applicazioni › gestione conto corrente › carta di credito › ${yr(TODAY)}</b> con il nome <b>${yr(TODAY)}-mm.pdf</b>: l'app lo legge da sola alla prossima apertura di questa pagina. La classificazione che scegli per un esercente vale anche per i mesi futuri.</p>`;
  $('main').innerHTML=h;ccLinks()}
 function ccTreeHtml(per,tot){const root=new Map();
@@ -1233,7 +1234,7 @@ function ccRow(n,lv,max,tot){const leaf=!n.kids.size,k='ccx:'+n.key,op=ui.open.h
  if(!op)return r;
  if(leaf)return r+n.xs.slice().sort((a,b)=>b.m.d.localeCompare(a.m.d)).map(x=>`<tr class="ccmv" data-ccid="${esc(x.m.id)}" tabindex="0" title="Tocca per cambiare la classificazione"><td style="padding-left:${12+(lv+1)*18}px">${dshort(x.m.d)} ${x.m.d.slice(2,4)} · ${esc(x.m.desc)}${x.m.val?`<small>${esc(x.m.val.split(/\s{2,}/)[0])}</small>`:''}</td><td class="num">${eur(x.m.imp)}</td><td class="rdif"></td><td class="rdif"></td><td class="rbar"><span class="ccedit">cambia</span></td></tr>`).join('');
  return r+[...n.kids.values()].sort((a,b)=>b.t-a.t).map(c=>ccRow(c,lv+1,max,tot)).join('')}
-function ccMesiHtml(all,Y,YS,reg,mesi){const cols=Y==='all'?YS:MESI.map((_,i)=>i),ci=x=>Y==='all'?x.y:x.mi,lab=c=>Y==='all'?c:MESI[c].slice(0,3),xs=all.filter(x=>Y==='all'||x.y===Y);
+function ccMesiHtml(all,Y,YS,reg,mesi){const cols=Y==='all'?YS:MESI.map((_,i)=>i),ci=x=>Y==='all'?x.y:x.mi,lab=c=>Y==='all'?c:MESI[c].slice(0,3),xs=all.filter(x=>Y==='all'?YS.includes(x.y):x.y===Y);
  const kOf=c=>Y==='all'?null:`${Y}-${pad2(c+1)}`,sumK=(c,f)=>Y==='all'?Object.keys(mesi).filter(k=>+k.slice(0,4)===c).reduce((a,k)=>a+(mesi[k][f]||0),0):(mesi[kOf(c)]||{})[f];
  const G=new Map();for(const x of xs){const g=x.cl.g,cap=ccCap(x.cl);if(!G.has(g))G.set(g,new Map());const cm=G.get(g);if(!cm.has(cap))cm.set(cap,{});const o=cm.get(cap);o[ci(x)]=(o[ci(x)]||0)+x.m.imp}
  const cell=(v,a='')=>`<td class="num"${a}>${v?k0(v):''}</td>`,tt=o=>cols.reduce((a,c)=>a+(o[c]||0),0);
@@ -1246,7 +1247,7 @@ function ccMesiHtml(all,Y,YS,reg,mesi){const cols=Y==='all'?YS:MESI.map((_,i)=>i
  for(const g of [...G.keys()].sort((a,b)=>ccGo(a)-ccGo(b))){const cm=G.get(g),key='ccm:'+g,op=ui.open.has(key),go={};for(const o of cm.values())for(const c in o)go[c]=(go[c]||0)+o[c];
   h+=`<tr class="yg" data-key="${key}" aria-expanded="${op}" tabindex="0"><td><span class="chev"></span>${esc(ccGn(g))}<small>${cm.size}</small></td>${cols.map(c=>cell(go[c])).join('')}${cell(tt(go))}</tr>`;
   for(const [cap,o] of [...cm.entries()].sort((a,b)=>tt(b[1])-tt(a[1])))h+=`<tr data-gk="${key}" ${op?'':'hidden'}><td title="${esc(cap)}">${esc(cap)}</td>${cols.map(c=>o[c]?`<td class="num c" data-ccf="${c}|${esc(g+'|'+cap)}">${k0(o[c])}</td>`:'<td></td>').join('')}${cell(tt(o))}</tr>`}
- return h+'</tbody></table></div><p class="hint">Tocca un importo per vedere i movimenti di quel capitolo in quel mese.</p>'}
+ return h+'</tbody></table></div><p class="hint">Tocca un importo per vedere i movimenti di quel capitolo in quel '+(Y==='all'?'anno':'mese')+'.</p>'}
 function ccMovHtml(per){const U=ui.cc;U._per=per;
  return `<div class="ccq"><label class="fld"><span hidden>Cerca</span><input id="cc-q" type="search" placeholder="Cerca esercente o capitolo" value="${esc(U.q)}" autocomplete="off"></label><div class="rch"><button type="button" data-ccdacl="1" aria-pressed="${U.dacl}">Solo da classificare</button>${U.cap?`<button type="button" data-cccap="" aria-pressed="true">${esc(U.cap.split('|').slice(1).join('|'))} ✕</button>`:''}</div></div><div id="ccmvl">${ccMovList()}</div>`}
 function ccMovList(){const U=ui.cc,q=U.q.trim().toLowerCase();let L=U._per||[];
@@ -1261,25 +1262,32 @@ function ccSheet(id){const m=ccFind(id);if(!m)return;const cl=ccCl(m),key=ccKey(
  const own=CC.d.man&&CC.d.man[id],rule=CC.d.regole&&CC.d.regole[key];
  $('sheet').innerHTML=`<div class="grab"></div><h2>${esc(m.desc)}</h2><div class="mo">${dshort(m.d)} ${m.d.slice(0,4)} · ${eur(m.imp)}${m.val?' · '+esc(m.val.split(/\s{2,}/)[0]):''}</div>
  <label class="fld">Categoria<select id="cc-g">${gs.map(([k,n])=>`<option value="${k}" ${k===cl.g?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
- <div class="two"><label class="fld">Sottocategoria<input id="cc-s" list="cc-sl" value="${esc(cl.s||'')}" placeholder="facoltativa"></label><label class="fld">Capitolo<input id="cc-c" list="cc-cl" value="${esc(cl.c)}"></label></div><datalist id="cc-sl"></datalist><datalist id="cc-cl"></datalist>
+ <label class="fld">Capitolo<select id="cc-cs"></select></label>
+ <div class="two" id="cc-nw" hidden><label class="fld">Nome nuovo capitolo<input id="cc-c" placeholder="es. Palestra"></label><label class="fld">Sottocategoria<input id="cc-s" list="cc-sl" placeholder="facoltativa"></label></div><datalist id="cc-sl"></datalist>
  <label class="tg">Vale per tutti i movimenti di “${esc(key)}” (${same.length}), anche futuri<input type="checkbox" id="cc-all" ${own?'':'checked'}></label>
  ${own||rule?`<button type="button" class="mini" id="cc-reset">Torna alla classificazione automatica</button>`:''}
  <p class="mute">La classificazione resta nei dettagli della carta: non cambia nulla nei conti.</p>
- <div class="acts"><button type="button" id="f-x">Annulla</button><button type="button" class="pri" id="cc-ok">Salva</button></div>`;ccLists();openScrim()}
-function ccLists(){const g=$('cc-g').value,all=ccAll(),caps=new Set(),subs=new Set();for(const x of all)if(x.cl.g===g){caps.add(x.cl.c);if(x.cl.s)subs.add(x.cl.s)}
- for(const c of S.cats)if(c.g===g){caps.add(c.n);if(c.s)subs.add(c.s)}
- $('cc-cl').innerHTML=[...caps].sort((a,b)=>a.localeCompare(b,'it')).map(c=>`<option value="${esc(c)}">`).join('');$('cc-sl').innerHTML=[...subs].sort((a,b)=>a.localeCompare(b,'it')).map(c=>`<option value="${esc(c)}">`).join('')}
-$('sheet').addEventListener('change',ev=>{if(edit&&edit.mode==='cc'&&ev.target.id==='cc-g')ccLists()});
+ <div class="acts"><button type="button" id="f-x">Annulla</button><button type="button" class="pri" id="cc-ok">Salva</button></div>`;edit.cur=cl;ccLists();openScrim()}
+/* elenco dei capitoli già usati nella categoria scelta (dai dettagli carta e dai capitoli dei conti) */
+function ccLists(){const g=$('cc-g').value,all=ccAll(),o=new Map(),subs=new Set(),add=(sb,c)=>{sb=sb===SUBAUTO?(g==='auto'?sb:''):sb||'';const k=sb+'|'+c;if(!o.has(k))o.set(k,{s:sb,c,n:0});return o.get(k)};
+ for(const x of all)if(x.cl.g===g){add(x.cl.s,x.cl.c).n++;if(x.cl.s)subs.add(x.cl.s)}
+ for(const c of S.cats)if(c.g===g){add(c.s,c.n);if(c.s)subs.add(c.s)}
+ if(g==='dacl'&&!o.size)add('','Da classificare');
+ const L=[...o.values()].sort((a,b)=>a.s.localeCompare(b.s,'it')||a.c.localeCompare(b.c,'it'));edit.opts=L;const cur=edit.cur||{};let sel=L.findIndex(x=>x.s===(cur.s||'')&&x.c===cur.c);
+ $('cc-cs').innerHTML=L.map((x,i)=>`<option value="${i}" ${i===sel?'selected':''}>${esc(x.s?x.s+' · '+x.c:x.c)}${x.n?` (${x.n})`:''}</option>`).join('')+'<option value="__new">+ Nuovo capitolo…</option>';
+ if(sel<0&&!L.length)$('cc-cs').value='__new';$('cc-nw').hidden=$('cc-cs').value!=='__new';
+ $('cc-sl').innerHTML=[...subs].sort((a,b)=>a.localeCompare(b,'it')).map(c=>`<option value="${esc(c)}">`).join('')}
+$('sheet').addEventListener('change',ev=>{if(!edit||edit.mode!=='cc')return;if(ev.target.id==='cc-g')ccLists();if(ev.target.id==='cc-cs'){const nw=ev.target.value==='__new';$('cc-nw').hidden=!nw;if(nw)$('cc-c').focus()}});
 $('sheet').addEventListener('click',ev=>{if(!edit||edit.mode!=='cc')return;const id=ev.target.id;if(id!=='cc-ok'&&id!=='cc-reset')return;
  const m=ccFind(edit.id),key=ccKey(m.desc),D=CC.d;D.man=D.man||{};D.regole=D.regole||{};const allK=$('cc-all').checked;
  if(id==='cc-reset'){delete D.man[m.id];if(allK)delete D.regole[key];ccSave();close();render();toast('Classificazione automatica ripristinata');return}
- const c=$('cc-c').value.trim();if(!c){$('cc-c').focus();toast('Scrivi il capitolo');return}const cl={g:$('cc-g').value,s:$('cc-s').value.trim(),c};
+ const v=$('cc-cs').value;let cl;if(v==='__new'){const c=$('cc-c').value.trim();if(!c){$('cc-c').focus();toast('Scrivi il nome del nuovo capitolo');return}cl={g:$('cc-g').value,s:$('cc-s').value.trim(),c}}else{const o=edit.opts[+v];cl={g:$('cc-g').value,s:o.s,c:o.c}}
  if(allK){D.regole[key]=cl;for(const x of ccAll())if(ccKey(x.m.desc)===key)delete D.man[x.m.id]}else D.man[m.id]=cl;
  ccSave();close();render();toast(`${ccGn(cl.g)} · ${ccCap(cl)}${allK?' per tutti i movimenti di “'+key+'”':''}`)});
 /* eventi della pagina */
 $('main').addEventListener('click',ev=>{if(ui.v!=='carta')return;const U=ui.cc;if(ev.target.closest('[data-ccy],[data-ccmode],[data-ccm],[data-ccdacl],[data-cccap],[data-ccmore],[data-ccf],[data-ccid]'))ev.stopPropagation();
  if(ev.target.closest('a[data-ccpdf]')){const a=ev.target.closest('a');if(a.classList.contains('off')){ev.preventDefault();toast(dbx&&dbx.rt?'Sto preparando il collegamento al PDF: riprova tra un attimo':'Collega Dropbox per aprire i PDF');ccLinks()}ev.stopPropagation();return}
- const y=ev.target.closest('[data-ccy]');if(y){U.y=y.dataset.ccy==='all'?'all':+y.dataset.ccy;U.m=null;U.cap=null;U.lim=0;render();return}
+ const y=ev.target.closest('[data-ccy]');if(y){const YS=ccYears(),v=y.dataset.ccy;if(v==='all')U.ys=U.ys.length===YS.length?[YS.includes(YEAR)?YEAR:YS[YS.length-1]]:YS.slice();else{const n=+v,i=U.ys.indexOf(n);if(i<0)U.ys.push(n);else if(U.ys.length>1)U.ys.splice(i,1)}U.m=null;U.cap=null;U.lim=0;render();return}
  const md=ev.target.closest('[data-ccmode]');if(md){U.mode=md.dataset.ccmode;U.cap=null;render();return}
  const t=ev.target.closest('[data-ccm]');if(t){const v=+t.dataset.ccm;U.m=U.m===v?null:v;U.lim=0;render();return}
  const dc=ev.target.closest('[data-ccdacl]');if(dc){U.mode='mov';U.dacl=dc.tagName==='U'?true:!U.dacl;render();return}
@@ -1288,7 +1296,7 @@ $('main').addEventListener('click',ev=>{if(ui.v!=='carta')return;const U=ui.cc;i
  const f=ev.target.closest('[data-ccf]');if(f){const [c,...r]=f.dataset.ccf.split('|');U.m=+c;U.cap=r.join('|');U.mode='mov';U.lim=0;render();scrollTo(0,0);return}
  const mv=ev.target.closest('[data-ccid]');if(mv){ccSheet(mv.dataset.ccid);return}},true);
 $('main').addEventListener('input',ev=>{if(ev.target.id!=='cc-q')return;ui.cc.q=ev.target.value;ui.cc.lim=0;$('ccmvl').innerHTML=ccMovList()});
-const APPV='202612081245';let upShown=false;
+const APPV='202612081300';let upShown=false;
 async function checkUpdate(){if(upShown||location.protocol==='file:')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APPV){upShown=true;$('tmsg').textContent='Nuova versione dell\'app disponibile';$('undo').hidden=false;$('undo').textContent='Aggiorna';$('undo').onclick=()=>location.reload();$('toast').classList.add('on');clearTimeout(tt)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();invPull();ragPull();checkUpdate();if(ui.v==='carta')ccOpen()}});checkUpdate();
 status(dbx&&dbx.rt?'Dropbox · lettura…':'Non collegato a Dropbox','');
