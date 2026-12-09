@@ -715,7 +715,8 @@ function riepTree(items,multi){const mode=ui.r.mode,gn=g=>(S.groups.find(x=>x[0]
 const sumOf=(L,f)=>L.reduce((a,x)=>a+x[f],0);
 function rstat(L){const ok=sumOf(L,'ok'),pt=sumOf(L,'part'),tot=sumOf(L,'tot');return{ok,pt,tot,s:tot&&ok===tot?'ok':ok+pt?'part':'open'}}
 function riepYears(A){const ys=new Set([YEAR]);for(const k of A){const d=rdGet(k);for(const x of d.mov)if(x.cat!=='ini')ys.add(yr(x.d));}return[...ys].filter(y=>y>2000).sort((a,b)=>a-b)}
-function renderRiep(){
+const RKEYS=[];/* righe apribili del riepilogo, per Espandi/Raggruppa tutto */
+function renderRiep(){RKEYS.length=0;
  if(!ui.r)ui.r={acc:[ACCT],f:0,t:11,mode:'cat'};const R=ui.r;R.acc=R.acc.filter(k=>ACCTS[k]);if(!R.acc.length)R.acc=[ACCT];
  const AV=riepYears(R.acc);if(!R.yrs)R.yrs=[YEAR];R.yrs=R.yrs.filter(y=>AV.includes(y)).sort((a,b)=>a-b);if(!R.yrs.length)R.yrs=[YEAR];
  if(R.yrs.length>1)return renderRiepCmp(AV);const Y=R.yrs[0];
@@ -732,16 +733,16 @@ function renderRiep(){
  ${R.acc.includes('paolo')?`<div class="rf"><span>Carta di credito</span><div class="rch"><button type="button" data-rcce="0" aria-pressed="${!R.cce}">Solo addebito</button><button type="button" data-rcce="1" aria-pressed="${!!R.cce}">Esploso carta di credito</button>${R.cce?'<small class="rhint">spese della carta nei capitoli, nel mese dell\'addebito; sulla riga Carta di credito resta il bollo</small>':''}</div></div>`:''}
  <div class="rf"><span>Raggruppa per</span><div class="rch">${[['cat','Categoria'],['cap','Capitolo'],['sub','Sottocategoria']].map(([k,n])=>`<button type="button" data-rmode="${k}" aria-pressed="${R.mode===k}">${n}</button>`).join('')}</div></div></div>
  <div class="bsum"><div><span>Entrate ${per}</span><b class="num">${eur(ent,1)}</b><small>preventivo ${eur(entP,1)}</small></div><div><span>Uscite ${per}</span><b class="num">${eur(usc)}</b><small>preventivo ${eur(uscP)}</small></div><div><span>Giroconti</span><b class="num">${eur(tr,1)}</b><small>preventivo ${eur(trP,1)}</small></div><div><span>Saldo del periodo</span><b class="num">${eur(ent+usc+tr,1)}</b><small>preventivo ${eur(entP+uscP+trP,1)}</small></div><div><span>Uscite sul budget</span><b class="num">${pct(usc,uscP)!=null?pct(usc,uscP)+' %':'—'}</b><small>speso / previsto</small></div></div>
- <div class="keyl"><span><i></i>da sostenere</span><span><i class="h"></i>parziale</span><span><i class="f"></i>chiuse</span>${multi?`<span class="rinfo">Esclusi i giroconti tra i conti scelti${excl?` (${excl} ${excl===1?'movimento':'movimenti'})`:''}</span>`:''}</div>
+ <div class="keyl"><span><i></i>da sostenere</span><span><i class="h"></i>parziale</span><span><i class="f"></i>chiuse</span>${toolsHtml('riep')}${multi?`<span class="rinfo">Esclusi i giroconti tra i conti scelti${excl?` (${excl} ${excl===1?'movimento':'movimenti'})`:''}</span>`:''}</div>
  ${A.filter(k=>k!==ACCT).map(k=>`<p class="rsrc">${esc(acctName(k))}: dati da ${esc(rdGet(k).src)}${!dbx?' — collega Dropbox per averli aggiornati':''}</p>`).join('')}
  <div class="ywrap"><table class="ytab rtab"><thead><tr><th>${R.mode==='cap'?'Capitolo':R.mode==='sub'?'Sottocategoria':'Categoria'}</th><th class="rprev">Preventivo</th><th>Consuntivo</th><th class="rdif">Scostamento</th><th class="rbar">Avanzamento</th></tr></thead><tbody>`;
- const row=(n,lv,vis)=>{const p=sumOf(n.items,'prev'),c=sumOf(n.items,'cons'),d=c-p,st=rstat(n.items),key='riep:'+R.mode+':'+n.key,ex=n.list.length>0,op=ui.open.has(key),q=p?Math.min(Math.abs(c/p),1.5):c?1:0,bad=c<p-.005;
+ const row=(n,lv,vis)=>{const p=sumOf(n.items,'prev'),c=sumOf(n.items,'cons'),d=c-p,st=rstat(n.items),key='riep:'+R.mode+':'+n.key,ex=n.list.length>0,_rk=ex&&RKEYS.push(key),op=ui.open.has(key),q=p?Math.min(Math.abs(c/p),1.5):c?1:0,bad=c<p-.005;
   let r=`<tr class="rl${lv} ${lv===0?'yg':''} ${ex?'rx':''}" ${ex?`data-rkey="${esc(key)}" aria-expanded="${op}" tabindex="0"`:''} ${vis?'':'hidden'}><td style="padding-left:${12+lv*18}px">${ex?'<span class="chev"></span>':''}${esc(n.label)}${[R.mode!=='cat'?n.sm:'',n.note].filter(Boolean).length?`<small>${esc([R.mode!=='cat'?n.sm:'',n.note].filter(Boolean).join(' · '))}</small>`:''}</td><td class="num rprev">${eur(p,1)}</td><td class="num">${eur(c,1)}<span class="rpm">su ${eur(p,1)}</span></td><td class="num rdif ${bad?'neg':''}">${Math.abs(d)<.005?'—':eur(d,1)}</td><td class="rbar"><div class="rbw"><span class="rpb"><span class="${st.s}" style="width:${Math.round(q/1.5*100)}%"></span><i style="left:${Math.round(100/1.5)}%"></i></span><span class="rpc"><i class="dot ${st.s}"></i>${st.ok}/${st.tot}</span></div></td></tr>`;
   for(const k of n.list)r+=row(k,lv+1,vis&&op);return r};
  h+=tree.length?tree.map(n=>row(n,0,true)).join(''):`<tr><td colspan="5" class="mute">Nessun dato per i filtri scelti.</td></tr>`;
  h+=`</tbody></table></div><p class="hint">La barra mostra il consuntivo rispetto al preventivo (la tacca è il 100 %); in rosso gli scostamenti che peggiorano il saldo. Il saldo iniziale non è conteggiato.</p>`;
  $('main').innerHTML=h}
-function renderRiepCmp(AV){const R=ui.r,Ys=R.yrs,A=R.acc.filter(k=>ACCTS[k]),multi=A.length>1;let all=[],excl=0;
+function renderRiepCmp(AV){RKEYS.length=0;const R=ui.r,Ys=R.yrs,A=R.acc.filter(k=>ACCTS[k]),multi=A.length>1;let all=[],excl=0;
  for(const y of Ys){const r=riepItems(y);all=all.concat(r.items);excl+=r.excl}
  const tree=riepTree(all,multi),vy=(L,y)=>L.reduce((a,x)=>a+(x.y===y?x.cons:0),0),pos=(L,y,s)=>L.reduce((a,x)=>a+(x.y===y&&s*x.cons>0?x.cons:0),0);
  const nogir=all.filter(i=>i.c.g!=='gir'),gir=all.filter(i=>i.c.g==='gir');
@@ -760,8 +761,8 @@ function renderRiepCmp(AV){const R=ui.r,Ys=R.yrs,A=R.acc.filter(k=>ACCTS[k]),mul
  <tr class="rl0 yg"><td>Saldo del periodo</td>${Ys.map(y=>`<td class="num">${eur(vy(all,y),1)}</td>`).join('')}</tr></tbody></table></div>
  ${multi?`<p class="rinfo">Esclusi i giroconti tra i conti scelti${excl?` (${excl} ${excl===1?'movimento':'movimenti'})`:''}</p>`:''}
  ${A.filter(k=>k!==ACCT).map(k=>`<p class="rsrc">${esc(acctName(k))}: dati da ${esc(rdGet(k).src)}${!dbx?' — collega Dropbox per averli aggiornati':''}</p>`).join('')}
- <div class="ywrap"><table class="ytab rtab rcmp"><thead><tr><th>${R.mode==='cap'?'Capitolo':R.mode==='sub'?'Sottocategoria':'Categoria'}</th>${Ys.map(y=>`<th>${y}</th>`).join('')}<th class="rdif">Variazione<small>${Ys[0]} → ${Ys[Ys.length-1]}</small></th><th class="rspkh">Andamento</th></tr></thead><tbody>`;
- const row=(n,lv,vis)=>{const vals=Ys.map(y=>vy(n.items,y)),f=vals[0],l=vals[vals.length-1],d=l-f,mx=Math.max(...vals.map(Math.abs))||1,key='riep:'+R.mode+':'+n.key,ex=n.list.length>0,op=ui.open.has(key);
+ <div class="keyl">${toolsHtml('riep')}</div><div class="ywrap"><table class="ytab rtab rcmp"><thead><tr><th>${R.mode==='cap'?'Capitolo':R.mode==='sub'?'Sottocategoria':'Categoria'}</th>${Ys.map(y=>`<th>${y}</th>`).join('')}<th class="rdif">Variazione<small>${Ys[0]} → ${Ys[Ys.length-1]}</small></th><th class="rspkh">Andamento</th></tr></thead><tbody>`;
+ const row=(n,lv,vis)=>{const vals=Ys.map(y=>vy(n.items,y)),f=vals[0],l=vals[vals.length-1],d=l-f,mx=Math.max(...vals.map(Math.abs))||1,key='riep:'+R.mode+':'+n.key,ex=n.list.length>0,_rk=ex&&RKEYS.push(key),op=ui.open.has(key);
   const pc=Math.abs(f)>.005?Math.round(d/Math.abs(f)*100):null;
   let r=`<tr class="rl${lv} ${lv===0?'yg':''} ${ex?'rx':''}" ${ex?`data-rkey="${esc(key)}" aria-expanded="${op}" tabindex="0"`:''} ${vis?'':'hidden'}><td style="padding-left:${12+lv*18}px">${ex?'<span class="chev"></span>':''}${esc(n.label)}${[R.mode!=='cat'?n.sm:'',n.note].filter(Boolean).length?`<small>${esc([R.mode!=='cat'?n.sm:'',n.note].filter(Boolean).join(' · '))}</small>`:''}</td>`+
    vals.map(v=>`<td class="num">${Math.abs(v)<.005?'—':eur(v,1)}</td>`).join('')+
@@ -950,7 +951,7 @@ $('main').addEventListener('click',ev=>{
   const rx=ev.target.closest('tr.rx[data-rkey]');if(rx){const k=rx.dataset.rkey;ui.open.has(k)?ui.open.delete(k):ui.open.add(k);render();return}}
  if(dblMov(ev))return;
  const bl=ev.target.closest('.mg label');if(bl){const bv=bl.closest('.bv'),inp=bl.querySelector('input'),m=inp?+inp.dataset.m:ui.m,k=bv.dataset.id+'|'+m,tm=Date.now();if(lastTap.k===k&&tm-lastTap.t<400){lastTap={k:'',t:0};if(inp)inp.blur();ui.m=m;openSheet(bv.dataset.id,m);return}lastTap={k,t:tm}}
- const all=ev.target.closest('[data-all]');if(all){const [v,o]=all.dataset.all.split(':');for(const g of S.groups){const k=v+':'+g[0];o==='1'?ui.open.add(k):ui.open.delete(k)}render();return}
+ const all=ev.target.closest('[data-all]');if(all){const [v,o]=all.dataset.all.split(':');if(v==='riep'){if(o==='1')RKEYS.forEach(k=>ui.open.add(k));else for(const k of [...ui.open])if(k.startsWith('riep:'+ui.r.mode+':'))ui.open.delete(k);render();return}for(const g of S.groups){const k=v+':'+g[0];o==='1'?ui.open.add(k):ui.open.delete(k)}render();return}
  if(ev.target.id==='newg'||ev.target.id==='newg2'){openGroup();return}
  if(ev.target.id==='newi'){openInv(null);return}
  if(ev.target.closest('a.ivpdf'))return;const ivc=ev.target.closest('[data-inv]');if(ivc){const k='inv|'+ivc.dataset.inv,tm=Date.now();if(lastTap.k===k&&tm-lastTap.t<450){lastTap={k:'',t:0};openInv(ivc.dataset.inv)}else lastTap={k,t:tm};return}
@@ -1454,7 +1455,7 @@ $('main').addEventListener('click',ev=>{if(ui.v!=='carta')return;const U=ui.cc;i
  const mv=ev.target.closest('[data-ccid]');if(mv){ccSheet(mv.dataset.ccid);return}},true);
 $('main').addEventListener('click',ev=>{const b=ev.target.closest('[data-rcce]');if(!b||ui.v!=='riep')return;ev.stopPropagation();ui.r.cce=b.dataset.rcce==='1';if(ui.r.cce&&!CC.d&&dbx&&dbx.rt)ccPull();render()},true);
 $('main').addEventListener('input',ev=>{if(ev.target.id!=='cc-q')return;ui.cc.q=ev.target.value;ui.cc.lim=0;$('ccmvl').innerHTML=ccMovList()});
-const APPV='202612091330';let upShown=false;
+const APPV='202612091550';let upShown=false;
 async function checkUpdate(){if(upShown||location.protocol==='file:')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APPV){upShown=true;$('tmsg').textContent='Nuova versione dell\'app disponibile';$('undo').hidden=false;$('undo').textContent='Aggiorna';$('undo').onclick=()=>location.reload();$('toast').classList.add('on');clearTimeout(tt)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();invPull();ragPull();checkUpdate();if(ui.v==='carta')ccOpen()}});checkUpdate();
 status(dbx&&dbx.rt?'Dropbox · lettura…':'Non collegato a Dropbox','');
