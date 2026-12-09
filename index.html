@@ -343,6 +343,16 @@ body.dragon{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .ysum td:first-child{background:var(--deep)!important;color:#b9d7f2;font-weight:600}
 .ysum td.neg{color:#ffc9a8}
 .ysum tr.eff td{color:var(--sky)}
+.impz{display:flex;align-items:center;gap:14px;justify-content:space-between;border:1.5px dashed var(--azline);background:var(--soft);border-radius:14px;padding:10px 14px;margin:4px 0 14px;transition:background .15s,border-color .15s}
+.impz b{display:block;font-size:14px}.impz span{display:block;color:var(--mute);font-size:12.5px}.impz.on{background:var(--az);border-color:var(--acc)}
+.impb{flex:none;cursor:pointer;border:1px solid var(--acc);color:var(--acc);border-radius:10px;padding:7px 12px;font-weight:600;font-size:13px;background:var(--bg)}.impb:hover{background:var(--az)}
+@media(max-width:600px){.impz span{display:none}}
+.impi{border-top:1px solid var(--line);padding:9px 0}.impi.bad .impn b{opacity:.7}.impc{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.impc input{margin-top:4px;width:18px;height:18px;flex:none}
+.impn{display:grid;gap:2px;min-width:0}.impn span{font-size:12.5px}.impn code{font-size:11.5px;word-break:break-all}.warn{color:var(--over);font-size:12.5px}
+.impd{display:grid;gap:4px;background:var(--soft);border-radius:12px;padding:10px 12px;margin:6px 0}.imprw{display:flex;justify-content:space-between;gap:12px;font-size:13.5px}.imprw span{color:var(--mute)}.imprw b{text-align:right}
+.impas{display:flex;gap:8px;align-items:flex-end;margin-top:10px}.impas .fld{flex:1;margin:0}.impas button{flex:none}
+button.wide{width:100%;margin-top:6px}.ivdocs{display:flex;gap:4px;margin-top:4px}.ecb.off{opacity:.45;pointer-events:none}
+
 .ysum tr.ecr td{text-align:right;padding-top:6px;padding-bottom:6px}.ysum tr.ecr td:first-child{text-align:left}
 .ecb{display:inline-block;padding:2px 7px;border-radius:6px;background:var(--sky);color:var(--deep);font-size:11px;font-weight:700;text-decoration:none;letter-spacing:.02em}.ecb:hover{filter:brightness(1.1)}.ecw{opacity:.45}.ecno{display:block;font-weight:400;font-size:11px;opacity:.7}
 .ysum tr:last-child td{border-bottom:6px solid var(--bg)}
@@ -631,7 +641,7 @@ function budTotals(c){
 function renderAnno(){
  const f=flow(),act=actualRow(),cm=cmf();let inc=0,out=0,tr=0;for(let m=0;m<12;m++){const s=stats(m);inc+=s.inc;out+=s.out;tr+=s.tr}
  const cell=v=>v?k0(v):'';
- let h=`<h1>Anno ${YEAR}</h1><p class="lead">Tutti i capitoli mese per mese. Apri una categoria per vederne il dettaglio, tocca una cella per aprire la voce di quel mese.</p>
+ let h=`<h1>Anno ${YEAR}</h1><p class="lead">Tutti i capitoli mese per mese. Apri una categoria per vederne il dettaglio, tocca una cella per aprire la voce di quel mese.</p>${impZone('ec')}
  <div class="bsum"><div><span>Entrate ${YEAR}</span><b class="num">${eur(inc,1)}</b></div><div><span>Uscite ${YEAR}</span><b class="num">${eur(out)}</b></div><div><span>Saldo annuale</span><b class="num">${eur(inc+out+tr,1)}</b><small>entrate − uscite, giroconti inclusi</small></div><div><span>Saldo previsto a dicembre</span><b class="num">${eur(f[11])}</b></div><div><span>Saldo effettivo ${cm>=11?'a fine anno':cm>=0?'ad oggi':''}</span><b class="num">${cm>=0?eur(act[Math.min(cm,11)]):'—'}</b></div></div>
  <div class="keyl"><span><i class="f"></i>chiusa</span><span><i class="h"></i>parziale</span><span><i></i>preventivo</span><span class="kn">nota</span><span class="kg">entrata</span>${toolsHtml('anno')}</div>
  <div class="ywrap"><table class="ytab"><thead><tr><th>Capitolo</th>${MESI.map((n,m)=>`<th class="${m===ui.m?'cur':''}">${n.slice(0,3)}</th>`).join('')}<th>Totale</th></tr></thead>
@@ -775,7 +785,7 @@ function ivRow(x){const sold=x.pv!=null,c=ivCost(x),dd=x.sc&&!sold?daysTo(x.sc):
  if(sold){const g=ivGain(x);res=`<span class="lab2">Guadagno${x.dv?' · venduto il '+dshort(x.dv):''}</span><b class="num ${g<0?'neg':'pos'}">${eur(g,1)}</b><small>${pct(g,c)}</small>`}
  else if(x.val!=null){const v=ivTot(x,x.val),g=v-c;res=`<span class="lab2">Valore${x.vd?' al '+dshort(x.vd):''}</span><b class="num">${eur(v)}</b><small class="${g<0?'neg':'pos'}">${eur(g,1)} · ${pct(g,c)}</small>`}
  else res='<span class="lab2">Valore</span><b>—</b>';
- return `<div class="ivr${sold?' sold':''}" data-inv="${x.id}" tabindex="0" role="button" aria-label="${esc(x.n)}: doppio tocco per modificare"><div class="ivc1"><b>${esc(x.n)}</b><span class="sub">${esc([x.tipo,x.ist].filter(Boolean).join(' · '))}</span></div><div><span class="lab2">Carico${x.q?` · ${String(x.q).replace('.',',')} × ${nfx(x.inv||0)}`:''}</span><b class="num">${eur(c)}</b>${x.d?`<small>dal ${dlong(x.d)}</small>`:''}</div><div><span class="lab2">Scadenza</span><b class="${dd!=null&&dd>=0&&dd<=90?'soon':''}">${x.sc?dlong(x.sc):'—'}</b>${dd!=null?`<small>${dd>=0?`tra ${dd} giorni`:'scaduto'}</small>`:''}</div><div class="ivres">${res}</div></div>`}
+ return `<div class="ivr${sold?' sold':''}" data-inv="${x.id}" tabindex="0" role="button" aria-label="${esc(x.n)}: doppio tocco per modificare"><div class="ivc1"><b>${esc(x.n)}</b><span class="sub">${esc([x.tipo,x.ist].filter(Boolean).join(' · '))}</span>${ivDocs(x)}</div><div><span class="lab2">Carico${x.q?` · ${String(x.q).replace('.',',')} × ${nfx(x.inv||0)}`:''}</span><b class="num">${eur(c)}</b>${x.d?`<small>dal ${dlong(x.d)}</small>`:''}</div><div><span class="lab2">Scadenza</span><b class="${dd!=null&&dd>=0&&dd<=90?'soon':''}">${x.sc?dlong(x.sc):'—'}</b>${dd!=null?`<small>${dd>=0?`tra ${dd} giorni`:'scaduto'}</small>`:''}</div><div class="ivres">${res}</div></div>`}
 /* investimenti in comune ai conti: file separato su Dropbox */
 const INVP='/conti dati comuni.json',INVK='conti-com-v1';
 let INV={list:[],groups:[],rev:null,last:null},iwt=null,ibusy=false,iready=false;try{const o=JSON.parse(localStorage.getItem(INVK));if(o&&Array.isArray(o.list))INV=o;else{const q=JSON.parse(localStorage.getItem('conti-inv-v1'));if(q&&Array.isArray(q.list))INV.list=q.list}}catch(e){}
@@ -798,21 +808,21 @@ function renderInv(){
  const ALL=INV.list,act=ALL.filter(x=>x.pv==null).sort((a,b)=>(a.sc||'9999').localeCompare(b.sc||'9999')),sold=ALL.filter(x=>x.pv!=null).sort((a,b)=>(b.dv||'').localeCompare(a.dv||''));
  const ti=act.reduce((a,x)=>a+ivCost(x),0),tv=act.reduce((a,x)=>a+(x.val!=null?ivTot(x,x.val):ivCost(x)),0),gr=sold.reduce((a,x)=>a+ivGain(x),0),nx=act.find(x=>x.sc&&daysTo(x.sc)>=0);
  const ic=S.cats.find(c=>c.g==='gir'&&/invest/i.test(c.n)),mv=ic?S.mov.filter(x=>x.cat===ic.id&&yr(x.d)===YEAR).sort((a,b)=>a.d.localeCompare(b.d)):[];
- let h=`<h1>Investimenti</h1><p class="lead">Promemoria degli investimenti di tutti i conti, divisi per conto corrente: non entrano nel saldo. <b>Doppio tocco</b> su una riga per modificarla o registrare la vendita.</p>
+ let h=`<h1>Investimenti</h1><p class="lead">Promemoria degli investimenti di tutti i conti, divisi per conto corrente: non entrano nel saldo. <b>Doppio tocco</b> su una riga per modificarla o registrare la vendita.</p>${impZone('inv')}
  <div class="bsum"><div><span>Investito (in corso)</span><b class="num">${eur(ti)}</b></div><div><span>Valore attuale</span><b class="num">${eur(tv)}</b><small>${eur(tv-ti,1)}${ti?' · '+pct(tv-ti,ti):''}</small></div><div><span>Guadagno realizzato</span><b class="num">${eur(gr,1)}</b><small>${sold.length} ${sold.length===1?'vendita':'vendite'}</small></div><div><span>Prossima scadenza</span><b>${nx?dlong(nx.sc):'—'}</b>${nx?`<small>${esc(nx.n)}</small>`:''}</div></div>`;
  const keys=[...Object.keys(ACCTS),...[...new Set(INV.list.map(akey).filter(k=>k.startsWith('altro:')))].sort((a,b)=>a.localeCompare(b,'it')),'']; for(const k of keys){const a=act.filter(x=>akey(x)===k),s=sold.filter(x=>akey(x)===k);if(!a.length&&!s.length&&!ACCTS[k])continue;const ci=a.reduce((z,x)=>z+ivCost(x),0),cv=a.reduce((z,x)=>z+(x.val!=null?ivTot(x,x.val):ivCost(x)),0);
   h+=`<h3 class="ivt ivacct"><span>${esc(acctName(k))}</span><small class="num">investito ${eur(ci)} · valore ${eur(cv)}</small></h3><div class="ivl">${a.length?a.map(ivRow).join(''):'<p class="mute">Nessun investimento in corso.</p>'}</div>`;
   if(s.length)h+=`<h3 class="ivt" style="margin-top:12px;font-size:14px;color:var(--mute)">Venduti · ${esc(acctName(k))}</h3><div class="ivl">${s.map(ivRow).join('')}</div>`}
  h+=`<button type="button" class="add" id="newi">+ Nuovo investimento</button>`;
  if(mv.length)h+=`<h3 class="ivt">Movimenti sul conto · capitolo “${esc(ic.n)}” ${YEAR}</h3><div class="mvl">${mv.map(mvHtml).join('')}</div><p class="note">Sono le uscite e i rientri registrati sul conto: usali come riferimento per le righe qui sopra.</p>`;
- $('main').innerHTML=h;
+ $('main').innerHTML=h;ivLinks();
 }
 function ivCalc(){if(!$('i-gain'))return;const x={q:parse($('i-q').value),inv:parse($('i-a').value),pv:parse($('i-pv').value),val:parse($('i-v').value)};const c=ivCost(x);
  let h;if(x.pv!=null){const g=ivTot(x,x.pv)-c;h=`Guadagno <b class="num ${g<0?'neg':'pos'}">${eur(g,1)}</b> ${pct(g,c)}<small>ricavo ${eur(ivTot(x,x.pv))} − carico ${eur(c)}</small>`}
  else if(x.val!=null){const g=ivTot(x,x.val)-c;h=`Non ancora venduto · plus/minus attuale <b class="num ${g<0?'neg':'pos'}">${eur(g,1)}</b> ${pct(g,c)}`}
  else h='Inserisci il prezzo di vendita per calcolare il guadagno.';$('i-gain').innerHTML=h}
-function openInv(id){const x=id?INV.list.find(i=>i.id===id):{tipo:'Titoli / azioni',acct:ui.acct};edit={mode:'inv',id,del:false};const n2=v=>v==null?'':nfx(v);
- $('sheet').innerHTML=`<div class="grab"></div><h2>${id?esc(x.n):'Nuovo investimento'}</h2>
+function openInv(id,pre){const x=id?INV.list.find(i=>i.id===id):Object.assign({tipo:'Titoli / azioni',acct:ui.acct},pre||{});edit={mode:'inv',id,del:false};const n2=v=>v==null?'':nfx(v);
+ $('sheet').innerHTML=`<div class="grab"></div><h2>${id?esc(x.n):'Nuovo investimento'}</h2>${!id&&x._file?`<p class="mute">Dati letti da “${esc(x._file)}”: controllali. Il PDF viene salvato con l'investimento.</p>`:''}
  <label class="fld">Nome<input id="i-n" value="${esc(x.n||'')}" required placeholder="es. BTP Valore 2030"></label>
  <label class="fld">Conto corrente<select id="i-ac">${Object.entries(ACCTS).map(([k,o])=>`<option value="${k}" ${k===x.acct?'selected':''}>${esc(o.n)}</option>`).join('')}<option value="altro" ${x.acct==='altro'?'selected':''}>Altro conto…</option><option value="" ${ACCTS[x.acct]||x.acct==='altro'?'':'selected'}>Senza conto</option></select></label><label class="fld" id="i-anw" ${x.acct==='altro'?'':'hidden'}>Nome del conto<input id="i-an" list="i-anl" value="${esc(x.acctN||'')}" placeholder="es. Fineco, conto deposito"><datalist id="i-anl">${altNames().map(n=>`<option value="${esc(n)}">`).join('')}</datalist></label>
  <div class="two"><label class="fld">Tipologia<select id="i-t">${TIPI.map(o=>`<option ${o===x.tipo?'selected':''}>${o}</option>`).join('')}</select></label><label class="fld">Istituto<input id="i-i" value="${esc(x.ist||'')}" placeholder="banca, broker"></label></div>
@@ -911,7 +921,7 @@ $('sheet').addEventListener('submit',ev=>{ev.preventDefault();if(!edit||edit.mod
   if(a.p!=null)b.p=(b.p||0)+a.p;if(a.t)b.t=b.t?b.t+' · '+a.t:a.t;if(vuota)b.k=!!a.k;b.sh=true;nm.forEach(x=>x.cat=dst.id);
   src.m[m]={p:null,k:false,t:''};ui.open.add('mese:'+dst.g);reindex();close();save();render();openSheet(dst.id,m);return}
  if(edit.mode==='mov'){const x=S.mov.find(m=>m.id===edit.id),v=parse($('mv-v').value),d=$('mv-d').value;if(v==null){$('mv-v').focus();return}if(!d){$('mv-d').focus();return}const nc=cat($('mv-c').value);snap(`Spesa spostata su ${full(nc)}`);unzero(x.id);Object.assign(x,{cat:nc.id,v:v*(edit.inc?1:-1),d,pm:$('mv-p').value,t:$('mv-n').value.trim()});setGa(x,'mv');if(v===0&&yr(d)===YEAR)nc.m[mon(d)].k=true;const b=edit.back;close();render();if(b)openSheet(b.id,b.m);return}
- if(edit.mode==='inv'){const n=$('i-n').value.trim();if(!n){$('i-n').focus();return}let x=edit.id?INV.list.find(i=>i.id===edit.id):null;if(!x){x={id:'i'+Date.now().toString(36)};INV.list.push(x)}const ac=$('i-ac').value,an=$('i-an').value.trim();if(ac==='altro'&&!an){$('i-an').focus();toast('Scrivi il nome del conto');return}Object.assign(x,{acct:ac,acctN:ac==='altro'?an:'',n,tipo:$('i-t').value,ist:$('i-i').value.trim(),q:parse($('i-q').value),inv:parse($('i-a').value),d:$('i-d').value,val:parse($('i-v').value),vd:$('i-vd').value,sc:$('i-s').value,pv:parse($('i-pv').value),dv:$('i-dv').value||($('i-pv').value.trim()?TODAY:''),t:$('i-note').value.trim()});invChanged(edit.id?`${n} aggiornato`:`${n} aggiunto`);close();render();return}
+ if(edit.mode==='inv'){const n=$('i-n').value.trim();if(!n){$('i-n').focus();return}let x=edit.id?INV.list.find(i=>i.id===edit.id):null;if(!x){x={id:'i'+Date.now().toString(36)};INV.list.push(x)}const ac=$('i-ac').value,an=$('i-an').value.trim();if(ac==='altro'&&!an){$('i-an').focus();toast('Scrivi il nome del conto');return}Object.assign(x,{acct:ac,acctN:ac==='altro'?an:'',n,tipo:$('i-t').value,ist:$('i-i').value.trim(),q:parse($('i-q').value),inv:parse($('i-a').value),d:$('i-d').value,val:parse($('i-v').value),vd:$('i-vd').value,sc:$('i-s').value,pv:parse($('i-pv').value),dv:$('i-dv').value||($('i-pv').value.trim()?TODAY:''),t:$('i-note').value.trim()});const pf=edit.pdf;invChanged(edit.id?`${n} aggiornato`:`${n} aggiunto`);close();render();if(pf)invAttach(x.id,pf);return}
  if(edit.mode==='gedit'){const n=$('ge-n').value.trim();if(!n){$('ge-n').focus();return}const gr=S.groups.find(x=>x[0]===edit.g);if(gr&&gr[1]!==n){snap(`Categoria rinominata in ${n}`);gr[1]=n}close();render();return}
  if(edit.mode==='grp'){const n=$('g-n').value.trim();if(!n){$('g-n').focus();return}snap(`Categoria ${n} creata`);const id='g'+Date.now().toString(36),gi=S.groups.findIndex(g=>g[0]==='gir');S.groups.splice(gi<0?S.groups.length:gi,0,[id,n]);const v=$('g-v').value.trim();if(v)S.cats.push({id:'n'+Date.now(),n:v,g:id,s:'',d:edit.inc?1:-1,m:MESI.map(()=>({p:null,k:false,t:''}))});ui.open.add('bud:'+id);close();render();const el=document.querySelector(`[data-g="${id}"]`);if(el)el.scrollIntoView({block:'start'});return}
  if(edit.mode==='voce'){const c=cat(edit.id),n=$('v-n').value.trim();if(!n){$('v-n').focus();return}const g=$('v-g').value;let s='';if(g==='auto'){s=$('v-s').value;if(s==='__new'){s=$('v-nv').value.trim();if(!s){$('v-nv').focus();return}}}
@@ -943,7 +953,7 @@ $('main').addEventListener('click',ev=>{
  const all=ev.target.closest('[data-all]');if(all){const [v,o]=all.dataset.all.split(':');for(const g of S.groups){const k=v+':'+g[0];o==='1'?ui.open.add(k):ui.open.delete(k)}render();return}
  if(ev.target.id==='newg'||ev.target.id==='newg2'){openGroup();return}
  if(ev.target.id==='newi'){openInv(null);return}
- const ivc=ev.target.closest('[data-inv]');if(ivc){const k='inv|'+ivc.dataset.inv,tm=Date.now();if(lastTap.k===k&&tm-lastTap.t<450){lastTap={k:'',t:0};openInv(ivc.dataset.inv)}else lastTap={k,t:tm};return}
+ if(ev.target.closest('a.ivpdf'))return;const ivc=ev.target.closest('[data-inv]');if(ivc){const k='inv|'+ivc.dataset.inv,tm=Date.now();if(lastTap.k===k&&tm-lastTap.t<450){lastTap={k:'',t:0};openInv(ivc.dataset.inv)}else lastTap={k,t:tm};return}
  const vn=ev.target.closest('[data-act="voce"]');if(vn){openVoce(vn.closest('.bv').dataset.id);return}
  if(ev.target.closest('.drag,.vdrag'))return;
  const yg=ev.target.closest('tr.yg');if(yg){const k=yg.dataset.key,op=!ui.open.has(k);op?ui.open.add(k):ui.open.delete(k);yg.setAttribute('aria-expanded',op);for(const r of document.querySelectorAll(`tr[data-gk="${k}"]`))r.hidden=!op;return}
@@ -1210,6 +1220,124 @@ async function ccRead(keys,again){if(CC.reading)return;CC.reading=true;let n=0,b
  CC.reading=false;if(n){ccSave();toast(again?`Riletto ${ccMk(keys[0])} ${keys[0].slice(0,4)}`:n===1?`Letto l'estratto conto della carta di ${ccMk(keys[0])} ${keys[0].slice(0,4)}`:`Letti ${n} estratti conto della carta`)}
  if(bad.length)setTimeout(()=>toast(`Controlla ${bad.map(k=>ccMk(k)+' '+k.slice(0,4)).join(', ')}: il totale dei movimenti non torna con il PDF`),3500);if(ui.v==='carta'&&!edit)render()}
 /* --- pagina --- */
+/* ---------- Importazione PDF (trascina o scegli): estratti conto banca + carta di credito, contratti di investimento ----------
+   Gli estratti vengono riconosciuti dal testo, rinominati e salvati nella cartella dell'app su Dropbox; nulla viene salvato senza conferma. */
+const IMP={items:[],busy:false};
+const impZone=k=>`<div class="impz" data-impz="${k}"><div><b>${k==='inv'?'Importa un contratto di investimento':'Importa estratti conto'}</b><span>${k==='inv'?'Trascina qui il PDF: leggo i dati e ti propongo un nuovo investimento o di associarlo a uno già inserito.':'Trascina qui i PDF della banca o della carta di credito: li riconosco, li rinomino e li salvo nella cartella giusta.'}</span></div><label class="impb">Scegli PDF<input type="file" accept="application/pdf,.pdf" ${k==='inv'?'':'multiple'} data-impf="${k}" hidden></label></div>`;
+const impKind=()=>ui.v==='inv'?'inv':(ui.v==='anno'||ui.v==='carta')?'ec':null;
+function impNeedDbx(){if(dbx&&dbx.rt)return false;toast('Collega prima Dropbox (pallino in alto): i PDF vanno salvati lì');return true}
+function impFiles(fl,k){const fs=[...fl].filter(f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf');if(!fs.length){toast('Servono file PDF');return}if(impNeedDbx())return;if(k==='inv')invImport(fs[0]);else ecImport(fs)}
+document.addEventListener('dragover',ev=>{if(!impKind()||!ev.dataTransfer||![...ev.dataTransfer.types].includes('Files'))return;ev.preventDefault();ev.dataTransfer.dropEffect='copy';document.querySelectorAll('.impz').forEach(z=>z.classList.add('on'))});
+document.addEventListener('dragleave',ev=>{if(ev.relatedTarget==null)document.querySelectorAll('.impz').forEach(z=>z.classList.remove('on'))});
+document.addEventListener('drop',ev=>{const k=impKind();if(!k||!ev.dataTransfer||!ev.dataTransfer.files.length)return;ev.preventDefault();document.querySelectorAll('.impz').forEach(z=>z.classList.remove('on'));if(edit&&edit.mode!=='imp')return;impFiles(ev.dataTransfer.files,k)});
+document.addEventListener('change',ev=>{const i=ev.target.closest&&ev.target.closest('[data-impf]');if(!i)return;const f=i.files;if(f&&f.length)impFiles(f,i.dataset.impf);i.value=''});
+async function impText(buf){const pj=await ccPdfjs();return(await ccPdfLines(pj,buf.slice(0))).join('\n')}
+async function impUpload(path,buf,over){const at=await token();const r=await fetch('https://content.dropboxapi.com/2/files/upload',{method:'POST',headers:{Authorization:'Bearer '+at,'Content-Type':'application/octet-stream','Dropbox-API-Arg':dArg({path,mode:over?{'.tag':'overwrite'}:{'.tag':'add'},autorename:!over,mute:true})},body:buf});if(!r.ok)throw new Error('up '+r.status);return(await r.json()).path_display}
+async function impExists(path){try{const at=await token();const r=await api(at,'files/get_metadata',{path});return r.ok}catch(e){return false}}
+const MESIx=s=>MESI.indexOf(String(s).toLowerCase());
+const ecAcctOf=n=>Object.keys(ACCTS).find(k=>ACCTS[k].ec===n);
+/* riconosce un estratto dal testo */
+function ecWhat(t){const c=t.replace(/\s+/g,' ');
+ const bank=/Conto n\.?\s*03\s*\/|Identificazione del conto|ESTRATTO CONTO TITOLI|Conto scalare al/i.test(c);
+ if(!bank&&/TOTALE ADDEBITO SUL SUO C\/C|Totale spese con carte a saldo/i.test(c)){const m=/In data\s+(\d{1,2})\s+([A-Za-zàé]+)\s+(\d{4})/i.exec(c);if(!m)return{err:'Estratto della carta: non trovo la data di addebito'};
+  let mi=MESIx(m[2]),y=+m[3];if(mi<0)return{err:'Estratto della carta: data di addebito non leggibile'};mi--;if(mi<0){mi=11;y--}const mm=pad2(mi+1);
+  return{kind:'cc',y,m:mi,path:`${CC.dir}/${y}/${y}-${mm}.pdf`,name:`${y}-${mm}.pdf`,label:`Carta di credito · spese di ${MESI[mi]} ${y}`,sub:`addebito del ${m[1]} ${m[2].toLowerCase()} ${m[3]} sul Conto Paolo`}}
+ const an=(/Conto n\.?\s*03\s*\/\s*0?(\d{5})/i.exec(c)||/Identificazione del conto\s*03\s*\/\s*0?(\d{5})/i.exec(c)||[])[1];
+ const D=re=>{const m=re.exec(c);return m?{d:+m[1],m:+m[2]-1,y:+m[3]}:null};let k,d,nm,lab,guess=false;
+ if(/ESTRATTO CONTO TITOLI/i.test(c)&&(d=D(/ESTRATTO CONTO TITOLI\s+al\s+(\d\d)\.(\d\d)\.(\d{4})/i)||D(/\bal\s+(\d\d)\.(\d\d)\.(\d{4})/i))){k='titoli';nm=`${d.y}-${pad2(d.m+1)} titoli.pdf`;lab=`Estratto conto titoli · ${MESI[d.m]} ${d.y}`;guess=true}
+ else if(d=D(/Conto scalare al\s+(\d\d)\.(\d\d)\.(\d{4})/i)){const q=Math.floor(d.m/3)+1;k='scalare';nm=`${d.y}-scalare${pad2(q)}.pdf`;lab=`Conto scalare · ${q}° trimestre ${d.y}`}
+ else if(/RIEPILOGO DELLE SPESE/i.test(c)&&(d=D(/Periodo\s+Dal\s+\d\d\.\d\d\.\d{4}\s+al\s+(\d\d)\.(\d\d)\.(\d{4})/i))){k='riep';nm=`${d.y}-riepilogo spese.pdf`;lab=`Riepilogo delle spese ${d.y}`}
+ else if(d=D(/Estratto conto al\s+(\d\d)\.(\d\d)\.(\d{4})/i)){k='mese';nm=`${d.y}-${pad2(d.m+1)}.pdf`;lab=`Estratto conto · ${MESI[d.m]} ${d.y}`}
+ else return{err:'Non riconosco questo PDF come estratto conto della banca o della carta'};
+ let acct=an?ecAcctOf(an):null;
+ if(!acct&&k==='titoli'){acct=/TAGLIABUE/i.test(c)?'pd':'paolo'}
+ if(!acct)return{err:an?`È del conto 03/0${an}, che non è nell'app`:'Non trovo il numero del conto'};
+ return{kind:'ec',sub2:k,acct,guess,y:d.y,m:d.m,name:nm,label:lab}}
+const ecPath=it=>`/estratti conto/${it.y}/${ACCTS[it.acct].ec}/${it.name}`;
+async function ecImport(fs){if(IMP.busy)return;IMP.busy=true;edit={mode:'imp'};IMP.items=fs.map(f=>({file:f.name,wait:true}));impSheet('Leggo i PDF…');
+ try{for(let i=0;i<fs.length;i++){const f=fs[i],buf=await f.arrayBuffer();let it;
+   try{const t=await impText(buf);it=t.replace(/\s/g,'').length<40?{err:'Il PDF non contiene testo (è una scansione): scaricalo dal sito della banca'}:ecWhat(t)}catch(e){it={err:'Non riesco ad aprire questo PDF'}}
+   it.file=f.name;it.buf=buf;if(!it.err){if(it.kind==='ec')it.path=ecPath(it);it.exists=await impExists(it.path);it.on=!it.exists}
+   IMP.items[i]=it;if(edit&&edit.mode==='imp')impSheet()}}
+ finally{IMP.busy=false}if(edit&&edit.mode==='imp')impSheet()}
+function impSheet(msg){const L=IMP.items,ok=L.filter(x=>!x.wait&&!x.err),n=ok.filter(x=>x.on).length;
+ $('sheet').innerHTML=`<div class="grab"></div><h2>Importa estratti conto</h2><p class="mute">${msg||'Controlla cosa ho riconosciuto: salvo solo quelli spuntati.'}</p>
+ ${L.map((x,i)=>`<div class="impi${x.err?' bad':''}">${x.wait?`<div class="impn"><b>${esc(x.file)}</b><span>lettura…</span></div>`:x.err?`<div class="impn"><b>${esc(x.file)}</b><span class="neg">${esc(x.err)}</span></div>`:
+  `<label class="impc"><input type="checkbox" data-impon="${i}" ${x.on?'checked':''}><div class="impn"><b>${esc(x.label)}</b><span>${x.kind==='cc'?esc(x.sub):esc(ACCTS[x.acct].n)} → <code>${esc(x.kind==='cc'?x.path.slice(1):ecPath(x).slice(1))}</code></span><span class="mute">da “${esc(x.file)}”</span>${x.exists?`<span class="warn">C'è già un PDF con questo nome: spunta per sostituirlo</span>`:''}</div></label>
+  ${x.guess?`<label class="fld" style="margin:4px 0 0 30px">Conto<select data-impac="${i}">${Object.entries(ACCTS).map(([k,o])=>`<option value="${k}" ${k===x.acct?'selected':''}>${esc(o.n)}</option>`).join('')}</select></label>`:''}`}</div>`).join('')}
+ <div class="acts"><button type="button" id="f-x">Annulla</button><button type="button" class="pri" id="imp-ok" ${n&&!IMP.busy?'':'disabled'}>${n?`Salva ${n===1?'1 PDF':n+' PDF'}`:'Salva'}</button></div>`;
+ if(!$('scrim').classList.contains('on'))openScrim()}
+$('sheet').addEventListener('change',ev=>{if(!edit||edit.mode!=='imp')return;const c=ev.target.closest('[data-impon]');if(c){IMP.items[+c.dataset.impon].on=c.checked;impSheet();return}
+ const a=ev.target.closest('[data-impac]');if(a){const it=IMP.items[+a.dataset.impac];it.acct=a.value;it.path=ecPath(it);impExists(it.path).then(e=>{it.exists=e;it.on=!e;impSheet()})}});
+$('sheet').addEventListener('click',async ev=>{if(!edit||edit.mode!=='imp'||ev.target.id!=='imp-ok')return;const L=IMP.items.filter(x=>!x.err&&!x.wait&&x.on);if(!L.length)return;ev.target.disabled=true;ev.target.textContent='Salvo…';
+ let ok=0,bad=0;const ccRe=[];for(const x of L){try{const p=x.kind==='cc'?x.path:ecPath(x);await impUpload(p,x.buf,x.exists);ok++;
+   if(x.kind==='cc'){const k=`${x.y}-${pad2(x.m+1)}`;if(x.exists&&CC.d&&CC.d.mesi[k])ccRe.push(k)}else delete EC[x.acct+'|'+x.y]}catch(e){bad++}}
+ close();toast(bad?`Salvati ${ok} PDF, ${bad} non riusciti: riprova`:ok===1?'PDF salvato':`Salvati ${ok} PDF`);
+ if(L.some(x=>x.kind==='cc')){if(CC.d)for(const k of ccRe)delete CC.d.mesi[k];CC.scanT=0;ccScan(true)}
+ render()});
+
+/* --- contratti di investimento: lettura (anche scansioni, con OCR), proposta dei dati, nuovo investimento o associazione --- */
+let TESS=null;function tessLoad(){if(TESS)return TESS;TESS=new Promise((ok,ko)=>{if(window.Tesseract)return ok(window.Tesseract);const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=()=>ok(window.Tesseract);s.onerror=()=>{TESS=null;ko(new Error('ocr'))};document.head.appendChild(s)});return TESS}
+async function invOcr(buf,say){const pj=await ccPdfjs(),T=await tessLoad();const doc=await pj.getDocument({data:buf.slice(0),isEvalSupported:false}).promise,n=Math.min(doc.numPages,4);
+ say('Preparo la lettura della scansione…');const w=await T.createWorker('ita',1,{workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1',langPath:'https://cdn.jsdelivr.net/npm/@tesseract.js-data/ita/4.0.0_best_int'});
+ let out='';try{for(let p=1;p<=n;p++){say(`Leggo la scansione: pagina ${p} di ${n}…`);const pg=await doc.getPage(p),vp=pg.getViewport({scale:2.2}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;
+   await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;const r=await w.recognize(cv);out+=r.data.text+'\n';cv.width=cv.height=0}}finally{await w.terminate()}return out}
+const iNum=s=>s==null?null:parseFloat(String(s).replace(/\s/g,'').replace(/\./g,'').replace(',','.'));
+const MAB={gen:0,feb:1,mar:2,apr:3,mag:4,giu:5,lug:6,ago:7,set:8,ott:9,nov:10,dic:11};
+function invParse(t){const c=t.replace(/[ \t]+/g,' '),g=(re,i=1)=>{const m=re.exec(c);return m?m[i]:null},dt=s=>{const m=/(\d\d)[\/.](\d\d)[\/.](\d{4})/.exec(s||'');return m?`${m[3]}-${m[2]}-${m[1]}`:''};
+ /* ISIN: nelle scansioni "IT" può diventare "1T" o "11" */
+ const o={},ccFix=x=>{x=x.toUpperCase().replace(/^[1L|]/,'I');return x[0]==='I'&&/[1T7]/.test(x[1])?'IT':x};
+ let im=/\b([A-Z1|]{1}[A-Z17])\s*\/\s*(\d{9})\s*\/\s*(\d)\b/.exec(c)||/\b([A-Z]{2})(\d{9})(\d)\b/.exec(c)||/\b([A-Z]{2})([A-Z0-9]{9})(\d)\b/.exec(c);if(im)o.isin=ccFix(im[1])+im[2]+im[3];
+ o.desc=im?(c.slice(im.index+im[0].length).split('\n')[0]||'').replace(/["'’”|]+/g,' ').replace(/\s+/g,' ').trim():'';
+ o.op=(g(/incarico di\s+(sottoscrivere|acquistare|comprare|vendere|rimborsare)/i)||'').toLowerCase();
+ o.prezzo=iNum(g(/\bPrezzo\s*[^\d\n]{0,3}([\d.]+,\d{2,6})/));
+ o.contro=iNum(g(/Controvalore\s+[E€]?\s*([\d.]+,\d\d)/i));
+ /* nominale: tra i valori letti (nominale/quantità, Quantità) quello più vicino al controvalore, altrimenti il più frequente */
+ {const vs=[...c.matchAll(/(?:nominale\s*\/?\s*quantit[àa']?:?|\bQuantit[àa]\s)\s*([\d.]+,\d+)/gi)].map(m=>iNum(m[1])).filter(v=>v>0);
+  if(vs.length)o.nom=o.contro?vs.sort((a,b)=>Math.abs(a-o.contro)-Math.abs(b-o.contro))[0]:vs.sort((a,b)=>vs.filter(v=>v===b).length-vs.filter(v=>v===a).length)[0]}
+ o.comm=iNum(g(/Commissioni\s+[E€]?\s*([\d.]+,\d\d)/i));
+ o.tot=iNum(g(/\bTotale\s+[E€]\s*([\d.]+,\d\d)/));
+ o.valuta=dt(g(/valuta\s+(\d\d\/\d\d\/\d{4})/i));
+ o.data=dt(g(/(?:sportello il|[A-Z]{3,},)\s*(\d\d\/\d\d\/\d{4})/));
+ const cm=/addebito sul conto n\.?\s*[A-Z]?\d{0,2}\s*[\/ ]?\s*\d{2}\s*[\/ ]?\s*0?(\d{5})\b/i.exec(c);o.conto=cm?cm[1]:'';
+ o.ist=/barlassina/i.test(c)?'BCC Barlassina':'';
+ const sm=/\b(\d{1,2})\s*(GEN|FEB|MAR|APR|MAG|GIU|LUG|AGO|SET|OTT|NOV|DIC)\s*(\d{2}|\d{4})\b/i.exec(o.desc||'');if(sm){const y=sm[3].length===2?2000+ +sm[3]:+sm[3];o.sc=`${y}-${pad2(MAB[sm[2].toLowerCase()]+1)}-${pad2(+sm[1])}`}else o.sc=dt(g(/scadenza:?\s*(\d\d[\/.]\d\d[\/.]\d{4})/i));
+ const ty=(/\b(BOT|BTP|CCT|CTZ)\b/.exec(o.desc||c)||[])[1];
+ o.tipo=ty?'Obbligazioni / BTP':/polizza/i.test(c)?'Polizza':/\bETF\b/.test(c)?'ETF':/\b(fondo|sicav)\b/i.test(c)?'Fondo':/conto deposito/i.test(c)?'Conto deposito':/obbligaz/i.test(c)?'Obbligazioni / BTP':'Titoli / azioni';
+ const scs=o.sc?`${o.sc.slice(8)}/${o.sc.slice(5,7)}/${o.sc.slice(0,4)}`:'';
+ o.n=ty&&scs?`${ty} ${scs}`:(o.desc||'').replace(/[-_]+/g,' ').trim()||(o.isin||'');
+ return o}
+function invPre(o,file){const ac=o.conto?ecAcctOf(o.conto):null,parts=[];
+ if(o.isin)parts.push('ISIN '+o.isin);if(o.desc)parts.push(o.desc);if(o.nom)parts.push('nominale '+nf.format(o.nom));if(o.prezzo)parts.push('prezzo '+String(o.prezzo).replace('.',','));if(o.comm)parts.push('commissioni '+eur(o.comm));if(o.data)parts.push('ordine del '+dlong(o.data));
+ return{n:o.n,tipo:o.tipo,ist:o.ist,acct:ac||(o.conto?'altro':ui.acct),acctN:ac?'':o.conto?`c/c 03/0${o.conto}`:'',q:null,inv:o.tot||o.contro||o.nom||null,d:o.valuta||o.data||'',sc:o.sc||'',t:parts.join(' · '),_file:file}}
+async function invImport(f){if(IMP.busy)return;IMP.busy=true;edit={mode:'impinv'};const say=m=>{if(edit&&edit.mode==='impinv'){const e=$('impmsg');if(e)e.textContent=m}};
+ $('sheet').innerHTML=`<div class="grab"></div><h2>Contratto di investimento</h2><p class="mute">${esc(f.name)}</p><p id="impmsg">Leggo il PDF…</p><div class="acts"><button type="button" id="f-x">Annulla</button></div>`;openScrim();
+ try{const buf=await f.arrayBuffer();let t=await impText(buf);let ocr=false;if(t.replace(/\s/g,'').length<80){t=await invOcr(buf,say);ocr=true}if(!edit||edit.mode!=='impinv')return;
+  const o=invParse(t);IMP.inv={f,buf,o,ocr,t,pre:invPre(o,f.name)};invSheet()}
+ catch(e){say('Non sono riuscito a leggere il PDF. Puoi comunque creare l\'investimento a mano o associarlo: i dati li inserisci tu.');IMP.inv={f,buf:await f.arrayBuffer(),o:{},pre:{_file:f.name}};invSheet(true)}
+ finally{IMP.busy=false}}
+function invSheet(fail){const {o,pre,f,ocr}=IMP.inv,row=(l,v)=>`<div class="imprw"><span>${l}</span><b>${v||'<span class="mute">non trovato</span>'}</b></div>`;
+ const same=o.isin?INV.list.find(x=>(x.t||'').includes(o.isin)):null,L=[...INV.list].sort((a,b)=>(a.pv!=null)-(b.pv!=null)||a.n.localeCompare(b.n,'it'));
+ $('sheet').innerHTML=`<div class="grab"></div><h2>Contratto di investimento</h2><p class="mute">${esc(f.name)}</p>
+ ${fail?'<p class="neg">Non sono riuscito a leggere i dati.</p>':`<div class="impd">${row('Titolo',esc(pre.n))}${row('ISIN',esc(o.isin||''))}${row('Operazione',esc(o.op||''))}${row('Tipologia',esc(pre.tipo))}${row('Importo',o.tot?eur(o.tot)+(o.contro&&o.comm?` <small class="mute">(${eur(o.contro)} + commissioni ${eur(o.comm)})</small>`:''):o.contro?eur(o.contro):o.nom?eur(o.nom)+' <small class="mute">(nominale)</small>':'')}${row('Data (valuta)',pre.d?dlong(pre.d):'')}${row('Scadenza',pre.sc?dlong(pre.sc):'')}${row('Conto di addebito',o.conto?esc((ecAcctOf(o.conto)?ACCTS[ecAcctOf(o.conto)].n+' · ':'')+'03/0'+o.conto):'')}${row('Istituto',esc(pre.ist))}</div>
+ <p class="mute">Sono i dati letti dal PDF${ocr?' (era una scansione: leggila con attenzione)':''}: controllali, li puoi correggere prima di salvare.</p>`}
+ ${same?`<p class="warn">Sembra già inserito: “${esc(same.n)}” ha lo stesso ISIN.</p>`:''}
+ <button type="button" class="pri wide" id="impi-new">Crea nuovo investimento con questi dati</button>
+ <div class="impas"><label class="fld">Oppure associa il PDF a un investimento già inserito<select id="impi-sel"><option value="">— scegli —</option>${L.map(x=>`<option value="${x.id}" ${same&&same.id===x.id?'selected':''}>${esc(x.n)}${x.pv!=null?' (venduto)':''} · ${esc(acctName(akey(x)))}</option>`).join('')}</select></label><button type="button" id="impi-as" ${same?'':'disabled'}>Associa</button></div>
+ <div class="acts"><span></span><button type="button" id="f-x">Annulla</button></div>`;if(!$('scrim').classList.contains('on'))openScrim()}
+$('sheet').addEventListener('change',ev=>{if(edit&&edit.mode==='impinv'&&ev.target.id==='impi-sel')$('impi-as').disabled=!ev.target.value});
+$('sheet').addEventListener('click',async ev=>{if(!edit||edit.mode!=='impinv'||!IMP.inv)return;const id=ev.target.id;
+ if(id==='impi-new'){const P=IMP.inv;openInv(null,P.pre);edit.pdf={buf:P.buf,file:P.f.name};return}
+ if(id==='impi-as'){const v=$('impi-sel').value;if(!v)return;ev.target.disabled=true;ev.target.textContent='Salvo…';const P=IMP.inv;close();await invAttach(v,{buf:P.buf,file:P.f.name});render()}});
+const invSafe=s=>String(s||'investimento').replace(/[\\\/:*?"<>|#%&{}~]+/g,' ').replace(/\s+/g,' ').trim().slice(0,60);
+async function invAttach(id,pf){const x=INV.list.find(i=>i.id===id);if(!x)return;try{const y=(x.d||TODAY).slice(0,4);const p=await impUpload(`/investimenti/${y}/${invSafe(x.n)} ${x.d||TODAY}.pdf`,pf.buf,false);x.docs=[...(x.docs||[]),{p,n:pf.file,d:TODAY}];invChanged(`PDF associato a ${x.n}`);if(ui.v==='inv'&&!edit)render()}catch(e){toast('Salvataggio del PDF su Dropbox non riuscito: riprova')}}
+/* link temporanei per aprire i PDF degli investimenti */
+const IVL={};
+async function ivLinks(){if(!dbx||!dbx.rt)return;const ps=[...new Set(INV.list.flatMap(x=>(x.docs||[]).map(d=>d.p)))].filter(p=>!(IVL[p]&&Date.now()-IVL[p].t<3*3600e3));
+ if(ps.length)try{const at=await token();await Promise.all(ps.map(async p=>{const r=await api(at,'files/get_temporary_link',{path:p});if(r.ok)IVL[p]={u:(await r.json()).link,t:Date.now()}}))}catch(e){}
+ if(ui.v==='inv')for(const a of document.querySelectorAll('[data-ivpdf]')){const l=IVL[a.dataset.ivpdf];if(l){a.href=l.u;a.classList.remove('off')}}}
+const ivDocs=x=>(x.docs||[]).length?`<span class="ivdocs">${x.docs.map((d,i)=>`<a class="ecb ivpdf${IVL[d.p]?'':' off'}" ${IVL[d.p]?`href="${esc(IVL[d.p].u)}"`:''} data-ivpdf="${esc(d.p)}" target="_blank" rel="noopener" title="${esc(d.n)}">PDF${x.docs.length>1?' '+(i+1):''}</a>`).join('')}</span>`:'';
+
 function ccOpen(){if(!dbx||!dbx.rt)return;ccPull();riepPull().then(()=>{if(ui.v==='carta'&&!edit)render()})}
 
 const ccBar=(v,max)=>`<div class="rbw"><span class="rpb"><span class="ok" style="width:${max?Math.max(1,Math.round(Math.abs(v)/max*100)):0}%"></span></span></div>`;
@@ -1221,7 +1349,7 @@ function renderCarta(){
  const reg=ccRegMap(),mesi=CC.d?CC.d.mesi:{},ks=Object.keys(mesi).filter(k=>U.ys.includes(+k.slice(0,4)));
  const tot=per.reduce((a,x)=>a+x.m.imp,0),kSel=ks.filter(k=>U.m==null||(Y==='all'?+k.slice(0,4)===U.m:+k.slice(5,7)-1===U.m)),addb=kSel.reduce((a,k)=>a+(mesi[k].addebito||0),0),boll=kSel.reduce((a,k)=>a+(mesi[k].bollo||0),0);
  const dc=per.filter(x=>x.cl.g==='dacl'),pl=U.m==null?(Y==='all'?(U.ys.length===YS.length?'tutti gli anni':U.ys.join(', ')):Y):(Y==='all'?U.m:`${MESI[U.m]} ${Y}`);
- let h=`<h1>Dettagli carta di credito</h1><p class="lead">Estratti conto Nexi della carta di Paolo, addebitati sul Conto Paolo verso il 15 del mese dopo. Le spese sono divise in categorie, sottocategorie e capitoli in automatico: tocca un movimento per cambiarne la classificazione.</p>`;
+ let h=`<h1>Dettagli carta di credito</h1><p class="lead">Estratti conto Nexi della carta di Paolo, addebitati sul Conto Paolo verso il 15 del mese dopo. Le spese sono divise in categorie, sottocategorie e capitoli in automatico: tocca un movimento per cambiarne la classificazione.</p>${impZone('ec')}`;
  if(!CC.d)return $('main').innerHTML=h+`<div class="empty"><h2>${on?'Lettura da Dropbox…':'Collega Dropbox'}</h2><p>${on?'Sto leggendo i dettagli della carta.':'I dettagli della carta stanno nella cartella dell\'app su Dropbox: tocca il pallino in alto per collegarla.'}</p></div>`;
  h+=`<div class="rflt"><div class="rf"><span>Anno</span><div class="rch">${YS.map(y=>`<button type="button" data-ccy="${y}" aria-pressed="${U.ys.includes(y)}">${y}</button>`).join('')}<button type="button" data-ccy="all" aria-pressed="${U.ys.length===YS.length}">Tutti</button><small class="rhint">tocca più anni per confrontarli</small></div></div>
  <div class="rf"><span>Vista</span><div class="rch">${[['cat','Per categoria'],['mesi',Y==='all'?'Anno per anno':'Mese per mese'],['mov','Movimenti']].map(([k,n])=>`<button type="button" data-ccmode="${k}" aria-pressed="${U.mode===k}">${n}</button>`).join('')}</div></div></div>`;
@@ -1326,7 +1454,7 @@ $('main').addEventListener('click',ev=>{if(ui.v!=='carta')return;const U=ui.cc;i
  const mv=ev.target.closest('[data-ccid]');if(mv){ccSheet(mv.dataset.ccid);return}},true);
 $('main').addEventListener('click',ev=>{const b=ev.target.closest('[data-rcce]');if(!b||ui.v!=='riep')return;ev.stopPropagation();ui.r.cce=b.dataset.rcce==='1';if(ui.r.cce&&!CC.d&&dbx&&dbx.rt)ccPull();render()},true);
 $('main').addEventListener('input',ev=>{if(ev.target.id!=='cc-q')return;ui.cc.q=ev.target.value;ui.cc.lim=0;$('ccmvl').innerHTML=ccMovList()});
-const APPV='202612081430';let upShown=false;
+const APPV='202612091330';let upShown=false;
 async function checkUpdate(){if(upShown||location.protocol==='file:')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APPV){upShown=true;$('tmsg').textContent='Nuova versione dell\'app disponibile';$('undo').hidden=false;$('undo').textContent='Aggiorna';$('undo').onclick=()=>location.reload();$('toast').classList.add('on');clearTimeout(tt)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();invPull();ragPull();checkUpdate();if(ui.v==='carta')ccOpen()}});checkUpdate();
 status(dbx&&dbx.rt?'Dropbox · lettura…':'Non collegato a Dropbox','');
