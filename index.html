@@ -258,6 +258,17 @@ td.p{background:repeating-linear-gradient(135deg,var(--az) 0 6px,transparent 6px
 .ivs.soon{color:var(--acc);font-weight:600}
 .ivt{font-size:15px;margin:24px 4px 8px}
 @media(max-width:899px){nav.tabs button{font-size:11px}}
+.sath{font-size:18px;margin:26px 4px 8px}
+.sattab td:first-child small{display:block;margin:2px 0 0 0}
+.sattab td.num small{display:block;font-size:11px;color:var(--mute);font-weight:400}
+.sattab tr.rx td:first-child small{margin-left:18px}
+.sattab tr.sattot td{font-weight:700;border-top:2px solid var(--azline);background:var(--az)}
+.satst{display:inline-block;border-radius:10px;padding:2px 9px;font-size:12px;font-weight:600}
+.satst.ok{background:#dff3e8;color:#0f7a43}.satst.ko{background:#fde3df;color:#b3261e}
+.satm,.ts{display:none}
+@media(max-width:700px){.sattab th:nth-child(2),.sattab td:nth-child(2),.sat1 th:nth-child(3),.sat1 td:nth-child(3),.sat1 th:nth-child(4),.sat1 td:nth-child(4),.sat2 th:nth-child(4),.sat2 td:nth-child(4){display:none}.sat2 th:nth-child(2),.sat2 td:nth-child(2){display:table-cell}.satm{display:inline}.sattab td,.sattab th{font-size:12px}.sat2 th,.sat2 td{white-space:normal!important}.sat2 td:first-child{min-width:0}.satst{font-size:10px;padding:1px 6px}.sat2 .chev{margin-right:6px}}
+@media(max-width:480px){nav.tabs .tl{display:none}nav.tabs .ts{display:inline}nav.tabs button{font-size:10px}}
+
 .rflt{display:grid;gap:10px;margin:0 0 14px}
 .rf{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:10px}
 .rf>span{font-size:13px;color:var(--mute);font-weight:600}
@@ -420,9 +431,10 @@ tr.yg.gin td,tr.yg.gin td:first-child{background:var(--grnk)}
    <button id="t-mese" data-v="mese" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Mese</button>
    <button id="t-budget" data-v="budget" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Budget</button>
    <button id="t-anno" data-v="anno" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16M15 4v16"/></svg>Anno</button>
-   <button id="t-riep" data-v="riep" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>Riepilogo</button>
-   <button id="t-inv" data-v="inv" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Investimenti</button>
+   <button id="t-riep" data-v="riep" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg><span class="tl">Riepilogo</span><span class="ts">Riepil.</span></button>
+   <button id="t-inv" data-v="inv" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg><span class="tl">Investimenti</span><span class="ts">Invest.</span></button>
    <button id="t-carta" data-v="carta" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Carta</button>
+   <button id="t-sat" data-v="sat" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 18h4"/></svg>Satispay</button>
   </nav>
  </div>
 </header>
@@ -528,7 +540,7 @@ function render(){
  hydrate();reindex();$('yr').value=YEAR;$('acct').value=ui.acct;
  for(const b of $('tabs').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===ui.v);
  document.body.dataset.v=ui.v;
- ({spesa:renderSpesa,mese:renderMese,budget:renderBudget,anno:renderAnno,riep:renderRiep,inv:renderInv,carta:renderCarta})[ui.v]();save();
+ ({spesa:renderSpesa,mese:renderMese,budget:renderBudget,anno:renderAnno,riep:renderRiep,inv:renderInv,carta:renderCarta,sat:renderSat})[ui.v]();save();
 }
 /* ---------- Spesa: inserimento rapido ---------- */
 const pmOpts=sel=>PM.map(p=>`<option ${p===sel?'selected':''}>${p}</option>`).join('');
@@ -951,7 +963,7 @@ $('main').addEventListener('click',ev=>{
   const rx=ev.target.closest('tr.rx[data-rkey]');if(rx){const k=rx.dataset.rkey;ui.open.has(k)?ui.open.delete(k):ui.open.add(k);render();return}}
  if(dblMov(ev))return;
  const bl=ev.target.closest('.mg label');if(bl){const bv=bl.closest('.bv'),inp=bl.querySelector('input'),m=inp?+inp.dataset.m:ui.m,k=bv.dataset.id+'|'+m,tm=Date.now();if(lastTap.k===k&&tm-lastTap.t<400){lastTap={k:'',t:0};if(inp)inp.blur();ui.m=m;openSheet(bv.dataset.id,m);return}lastTap={k,t:tm}}
- const all=ev.target.closest('[data-all]');if(all){const [v,o]=all.dataset.all.split(':');if(v==='riep'){if(o==='1')RKEYS.forEach(k=>ui.open.add(k));else for(const k of [...ui.open])if(k.startsWith('riep:'+ui.r.mode+':'))ui.open.delete(k);render();return}for(const g of S.groups){const k=v+':'+g[0];o==='1'?ui.open.add(k):ui.open.delete(k)}render();return}
+ const all=ev.target.closest('[data-all]');if(all){const [v,o]=all.dataset.all.split(':');if(v==='sat'){if(o==='1')SATKEYS.forEach(k=>ui.open.add(k));else for(const k of [...ui.open])if(k.startsWith('sat:'))ui.open.delete(k);render();return}if(v==='riep'){if(o==='1')RKEYS.forEach(k=>ui.open.add(k));else for(const k of [...ui.open])if(k.startsWith('riep:'+ui.r.mode+':'))ui.open.delete(k);render();return}for(const g of S.groups){const k=v+':'+g[0];o==='1'?ui.open.add(k):ui.open.delete(k)}render();return}
  if(ev.target.id==='newg'||ev.target.id==='newg2'){openGroup();return}
  if(ev.target.id==='newi'){openInv(null);return}
  if(ev.target.closest('a.ivpdf'))return;const ivc=ev.target.closest('[data-inv]');if(ivc){const k='inv|'+ivc.dataset.inv,tm=Date.now();if(lastTap.k===k&&tm-lastTap.t<450){lastTap={k:'',t:0};openInv(ivc.dataset.inv)}else lastTap={k,t:tm};return}
@@ -1019,7 +1031,7 @@ $('main').addEventListener('submit',ev=>{if(ev.target.id!=='q')return;ev.prevent
  snap(`Registrato: ${full(c)} ${eur(val,1)}`);const nx={id:nid(),cat:c.id,d,v:val,t:$('q-n').value.trim()||(v===0?'chiusa a zero':''),pm:$('q-p').value};setGa(nx,'q');S.mov.push(nx);addFee(nx,'q');if(genI)mkInv(c,Math.abs(val),d,genSc);if(v===0)c.m[mon(d)].k=true;
  reindex();save();if(!$('q-nw').hidden){renderSpesa()}else{$('q-v').value='';$('q-n').value='';if($('q-gi')){$('q-gi').checked=false;$('q-sc').value='';$('q-scw').hidden=true}}$('chips').innerHTML=topChips().map(x=>`<button type="button" data-chip="${x.id}">${esc(full(x))}</button>`).join('');qside();$('q-v').blur()});
 $('undo').addEventListener('click',()=>{const h=hist.pop();if(h){S=JSON.parse(h);hydrate();if(edit&&$('mv')){reindex();$('mv').innerHTML=sheetMovs()}else render()}$('toast').classList.remove('on')});
-$('tabs').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;ui.v=b.dataset.v;render();scrollTo(0,0);if(ui.v==='inv')invPull();if(ui.v==='riep'){riepPull();if(ui.r&&ui.r.cce)ccPull()}if(ui.v==='carta')ccOpen()});
+$('tabs').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;ui.v=b.dataset.v;render();scrollTo(0,0);if(ui.v==='inv')invPull();if(ui.v==='riep'){riepPull();if(ui.r&&ui.r.cce)ccPull()}if(ui.v==='carta')ccOpen();if(ui.v==='sat')satPull()});
 $('acct').addEventListener('change',ev=>switchAcct(ev.target.value));
 const lastUps={};
 async function switchAcct(a){if(a===ui.acct||!ACCTS[a])return;close();if(wt){clearTimeout(wt);wt=null;await dbxUp()}
@@ -1342,6 +1354,48 @@ const ivDocs=x=>(x.docs||[]).length?`<span class="ivdocs">${x.docs.map((d,i)=>`<
 function ccOpen(){if(!dbx||!dbx.rt)return;ccPull();riepPull().then(()=>{if(ui.v==='carta'&&!edit)render()})}
 
 const ccBar=(v,max)=>`<div class="rbw"><span class="rpb"><span class="ok" style="width:${max?Math.max(1,Math.round(Math.abs(v)/max*100)):0}%"></span></span></div>`;
+/* ---------- Satispay: movimenti dall'export PDF di Satispay (cartella dell'app: /satispay/movimenti satispay.json).
+   Pagina di sola lettura: non modifica le registrazioni dei conti. ---------- */
+const SAT={path:'/satispay/movimenti satispay.json',ls:'conti-sat-v1',d:null,busy:false,src:''};
+try{const o=JSON.parse(localStorage.getItem(SAT.ls));if(o&&o.mov){SAT.d=o;SAT.src='copia di questo browser'}}catch(e){}
+async function satPull(){if(SAT.busy||!dbx)return;SAT.busy=true;try{const at=await token();const r=await fetch('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{Authorization:'Bearer '+at,'Dropbox-API-Arg':JSON.stringify({path:SAT.path})}});
+ if(r.ok){const o=JSON.parse(await r.text());if(o&&o.mov){const ch=JSON.stringify(o)!==JSON.stringify(SAT.d);SAT.d=o;SAT.src='Dropbox';try{localStorage.setItem(SAT.ls,JSON.stringify(o))}catch(e){}if(ch&&ui.v==='sat'&&!edit){SAT.busy=false;render();return}}}}catch(e){}SAT.busy=false}
+const satWho=x=>x.tipo==='Dalla Banca'?'Ricarica dalla banca':x.tipo==='Verso la Banca'?'Verso la banca':x.tipo==='PagoPA'?'PagoPA':(x.nome||x.handle||'—');
+const satKind=x=>/Persona/.test(x.tipo)?'persona':x.tipo==='a un Negozio'?'negozio':x.tipo==='PagoPA'?'pagopa':/Banca/.test(x.tipo)?'banca':'altro';
+const dfull=d=>`${+d.slice(8,10)} ${MESI[mon(d)].toLowerCase()} ${d.slice(0,4)}`;
+function renderSat(){SATKEYS.length=0;const D=SAT.d,all=(D&&D.mov)||[],L=all.filter(x=>yr(x.d)===YEAR&&x.stato!=='Annullato').sort((a,b)=>(b.d+b.h).localeCompare(a.d+a.h));
+ let h=`<h1>Satispay</h1><p class="lead">Movimenti dall'export di Satispay${D&&D.dal?` (dal ${dfull(D.dal)} al ${dfull(D.al)})`:''}${SAT.src?`, dati da ${esc(SAT.src)}`:''}. Questa pagina legge soltanto e non modifica i conti.</p>`;
+ if(!L.length){$('main').innerHTML=h+`<p class="mute">Nessun movimento Satispay per il ${YEAR}.${!D?' Collega Dropbox per leggere il file dei movimenti.':''}</p>`;return}
+ const sum=f=>L.filter(f).reduce((a,x)=>a+x.imp,0),cnt=f=>L.filter(f).length,last=L[0];
+ const ric=x=>x.tipo==='Dalla Banca',pers=x=>satKind(x)==='persona',neg=x=>['negozio','pagopa'].includes(satKind(x));
+ h+=`<div class="bsum"><div><span>Ricariche dalla banca</span><b class="num">${eur(sum(ric),1)}</b><small>${cnt(ric)} ricariche dal Conto Paolo</small></div>
+ <div><span>Inviati a persone</span><b class="num">${eur(sum(x=>pers(x)&&x.imp<0))}</b><small>${cnt(x=>pers(x)&&x.imp<0)} pagamenti</small></div>
+ <div><span>Ricevuti da persone</span><b class="num">${eur(sum(x=>pers(x)&&x.imp>0),1)}</b><small>${cnt(x=>pers(x)&&x.imp>0)} pagamenti</small></div>
+ <div><span>Negozi e PagoPA</span><b class="num">${eur(sum(neg))}</b><small>${cnt(neg)} pagamenti</small></div>
+ <div><span>Disponibilità</span><b class="num">${eur(last.disp)}</b><small>dopo il movimento del ${dshort(last.d)}</small></div></div>`;
+ /* destinatari e provenienze */
+ const G=new Map();for(const x of L.filter(x=>!ric(x))){const k=satKind(x)+'|'+(x.handle||satWho(x)).toLowerCase();if(!G.has(k))G.set(k,{k,kind:satKind(x),nome:'',handle:x.handle||'',L:[]});const g=G.get(k);if(x.nome&&!g.nome)g.nome=x.nome;g.L.push(x)}
+ const rows=[...G.values()].map(g=>({...g,out:g.L.filter(x=>x.imp<0).reduce((a,x)=>a+x.imp,0),inn:g.L.filter(x=>x.imp>0).reduce((a,x)=>a+x.imp,0)})).sort((a,b)=>(a.out+a.inn)-(b.out+b.inn));
+ const KL={persona:'persona',negozio:'negozio',pagopa:'PagoPA',banca:'banca',altro:'altro'};
+ const det=(x,lv)=>`<tr class="rl${lv}" ${'%VIS%'}><td style="padding-left:${12+lv*18}px">${dshort(x.d)} · ${esc(x.h)}<small>${esc(x.tipo)}${x.info?' · '+esc(x.info):''}</small></td><td></td><td class="num">${x.imp<0?eur(x.imp):''}</td><td class="num">${x.imp>0?eur(x.imp,1):''}</td><td class="num"><span class="satm">${eur(x.imp,1)}</span></td></tr>`;
+ h+=`<h2 class="sath">Destinatari e provenienze</h2><div class="keyl">${toolsHtml('sat')}</div><div class="ywrap"><table class="ytab rtab sattab sat1"><thead><tr><th>Destinatario</th><th>Movimenti</th><th>Inviati</th><th>Ricevuti</th><th>Netto</th></tr></thead><tbody>`;
+ for(const g of rows){const key='sat:d:'+g.k,op=ui.open.has(key);SATKEYS.push(key);
+  h+=`<tr class="rl0 yg rx" data-rkey="${esc(key)}" aria-expanded="${op}" tabindex="0"><td><span class="chev"></span>${esc(g.nome||g.handle||satWho(g.L[0]))}${(g.nome||g.handle||satWho(g.L[0]))!==KL[g.kind]?`<small>${esc([g.nome&&g.handle?g.handle:'',KL[g.kind]].filter(Boolean).join(' · '))}</small>`:''}</td><td class="num">${g.L.length}</td><td class="num">${g.out?eur(g.out):''}</td><td class="num">${g.inn?eur(g.inn,1):''}</td><td class="num"><b>${eur(g.out+g.inn,1)}</b></td></tr>`;
+  h+=g.L.map(x=>det(x,1).replace('%VIS%',op?'':'hidden')).join('')}
+ const tO=rows.reduce((a,g)=>a+g.out,0),tI=rows.reduce((a,g)=>a+g.inn,0);
+ h+=`<tr class="sattot"><td>Totale pagamenti</td><td class="num">${rows.reduce((a,g)=>a+g.L.length,0)}</td><td class="num">${eur(tO)}</td><td class="num">${eur(tI,1)}</td><td class="num"><b>${eur(tO+tI,1)}</b></td></tr></tbody></table></div>`;
+ /* ricariche e conto Paolo */
+ const P=rdGet('paolo'),cap=new Set(P.cats.filter(c=>vk(c)==='satispay').map(c=>c.id)),pm=P.mov.filter(m=>cap.has(m.cat)&&yr(m.d)===YEAR);
+ const lastM=Math.max(mon(last.d),...pm.map(m=>mon(m.d)));let tR=0,tP=0,okN=0,tot=0;
+ h+=`<h2 class="sath">Ricariche e Conto Paolo</h2><p class="hint">Le ricariche arrivano dal conto che finisce con 4182 (Conto Paolo) e vanno confrontate con il capitolo <b>Satispay</b> del Conto Paolo, mese per mese.</p><div class="ywrap"><table class="ytab rtab sattab sat2"><thead><tr><th>Mese</th><th>Ricariche Satispay</th><th>Conto Paolo · Satispay</th><th>Differenza</th><th>Stato</th></tr></thead><tbody>`;
+ for(let m=0;m<=lastM;m++){const R=L.filter(x=>ric(x)&&mon(x.d)===m),M=pm.filter(x=>mon(x.d)===m),r=R.reduce((a,x)=>a+x.imp,0),p=-M.reduce((a,x)=>a+x.v,0),df=p-r,ok=Math.abs(df)<.005;
+  if(!R.length&&!M.length)continue;tR+=r;tP+=p;tot++;if(ok)okN++;const key='sat:m:'+YEAR+':'+m,op=ui.open.has(key);SATKEYS.push(key);
+  h+=`<tr class="rl0 yg rx" data-rkey="${esc(key)}" aria-expanded="${op}" tabindex="0"><td><span class="chev"></span>${MESI[m]}</td><td class="num">${R.length?eur(r,1):'—'}<small>${R.length?R.length+(R.length===1?' ricarica':' ricariche'):''}</small></td><td class="num">${M.length?eur(-p):'—'}</td><td class="num ${ok?'':'neg'}">${ok?'—':eur(df,1)}</td><td><span class="satst ${ok?'ok':'ko'}">${ok?'quadra':M.length?'da controllare':'manca sul conto'}</span></td></tr>`;
+  h+=R.map(x=>`<tr class="rl1" ${op?'':'hidden'}><td style="padding-left:30px">${dshort(x.d)} · ${esc(x.h)}<small>ricarica Satispay</small></td><td class="num">${eur(x.imp,1)}</td><td></td><td></td><td></td></tr>`).join('')+M.map(x=>`<tr class="rl1" ${op?'':'hidden'}><td style="padding-left:30px">${dshort(x.d)}<small>Conto Paolo${x.t?' · '+esc(x.t):''}</small></td><td></td><td class="num">${eur(x.v)}</td><td></td><td></td></tr>`).join('')}
+ h+=`<tr class="sattot"><td>Totale ${YEAR}</td><td class="num">${eur(tR,1)}</td><td class="num">${eur(-tP)}</td><td class="num ${Math.abs(tP-tR)<.005?'':'neg'}">${Math.abs(tP-tR)<.005?'—':eur(tP-tR,1)}</td><td><span class="satst ${okN===tot?'ok':'ko'}">${okN}/${tot} mesi</span></td></tr></tbody></table></div>`;
+ h+=`<p class="hint">Movimenti letti dall'export Satispay: ${all.length}. Per aggiornare, genera un nuovo export PDF da Satispay.</p>`;
+ $('main').innerHTML=h}
+const SATKEYS=[];
 function renderCarta(){
  if(!ui.cc)ui.cc={ys:[YEAR],yy:YEAR,m:null,mode:'cat',q:'',dacl:false,cap:null};const U=ui.cc;if(U.yy!==YEAR){U.yy=YEAR;U.ys=[YEAR];U.m=null}
  const YS=ccYears();U.ys=U.ys.filter(y=>YS.includes(y)).sort((a,b)=>a-b);if(!U.ys.length&&YS.length){U.ys=[YS.includes(yr(TODAY))?yr(TODAY):YS[YS.length-1]];U.m=null}
@@ -1455,7 +1509,7 @@ $('main').addEventListener('click',ev=>{if(ui.v!=='carta')return;const U=ui.cc;i
  const mv=ev.target.closest('[data-ccid]');if(mv){ccSheet(mv.dataset.ccid);return}},true);
 $('main').addEventListener('click',ev=>{const b=ev.target.closest('[data-rcce]');if(!b||ui.v!=='riep')return;ev.stopPropagation();ui.r.cce=b.dataset.rcce==='1';if(ui.r.cce&&!CC.d&&dbx&&dbx.rt)ccPull();render()},true);
 $('main').addEventListener('input',ev=>{if(ev.target.id!=='cc-q')return;ui.cc.q=ev.target.value;ui.cc.lim=0;$('ccmvl').innerHTML=ccMovList()});
-const APPV='202612091550';let upShown=false;
+const APPV='202612101720';let upShown=false;
 async function checkUpdate(){if(upShown||location.protocol==='file:')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APPV){upShown=true;$('tmsg').textContent='Nuova versione dell\'app disponibile';$('undo').hidden=false;$('undo').textContent='Aggiorna';$('undo').onclick=()=>location.reload();$('toast').classList.add('on');clearTimeout(tt)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();invPull();ragPull();checkUpdate();if(ui.v==='carta')ccOpen()}});checkUpdate();
 status(dbx&&dbx.rt?'Dropbox · lettura…':'Non collegato a Dropbox','');
