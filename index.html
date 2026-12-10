@@ -266,6 +266,7 @@ td.p{background:repeating-linear-gradient(135deg,var(--az) 0 6px,transparent 6px
 .satst{display:inline-block;border-radius:10px;padding:2px 9px;font-size:12px;font-weight:600}
 .satst.ok{background:#dff3e8;color:#0f7a43}.satst.ko{background:#fde3df;color:#b3261e}
 .satm,.ts{display:none}
+@media(min-width:900px){nav.tabs button svg{display:none}}
 @media(max-width:700px){.sattab th:nth-child(2),.sattab td:nth-child(2),.sat1 th:nth-child(3),.sat1 td:nth-child(3),.sat1 th:nth-child(4),.sat1 td:nth-child(4),.sat2 th:nth-child(4),.sat2 td:nth-child(4){display:none}.sat2 th:nth-child(2),.sat2 td:nth-child(2){display:table-cell}.satm{display:inline}.sattab td,.sattab th{font-size:12px}.sat2 th,.sat2 td{white-space:normal!important}.sat2 td:first-child{min-width:0}.satst{font-size:10px;padding:1px 6px}.sat2 .chev{margin-right:6px}}
 @media(max-width:480px){nav.tabs .tl{display:none}nav.tabs .ts{display:inline}nav.tabs button{font-size:10px}}
 
@@ -1535,7 +1536,7 @@ $('main').addEventListener('click',ev=>{if(ui.v!=='carta')return;const U=ui.cc;i
  const mv=ev.target.closest('[data-ccid]');if(mv){ccSheet(mv.dataset.ccid);return}},true);
 $('main').addEventListener('click',ev=>{const b=ev.target.closest('[data-rcce]');if(!b||ui.v!=='riep')return;ev.stopPropagation();ui.r.cce=b.dataset.rcce==='1';if(ui.r.cce&&!CC.d&&dbx&&dbx.rt)ccPull();render()},true);
 $('main').addEventListener('input',ev=>{if(ev.target.id!=='cc-q')return;ui.cc.q=ev.target.value;ui.cc.lim=0;$('ccmvl').innerHTML=ccMovList()});
-const APPV='202612101735';let upShown=false;
+const APPV='202612101750';let upShown=false;
 async function checkUpdate(){if(upShown||location.protocol==='file:')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APPV){upShown=true;$('tmsg').textContent='Nuova versione dell\'app disponibile';$('undo').hidden=false;$('undo').textContent='Aggiorna';$('undo').onclick=()=>location.reload();$('toast').classList.add('on');clearTimeout(tt)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();invPull();ragPull();checkUpdate();if(ui.v==='carta')ccOpen()}});checkUpdate();
 status(dbx&&dbx.rt?'Dropbox · lettura…':'Non collegato a Dropbox','');
