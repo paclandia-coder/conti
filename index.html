@@ -924,6 +924,7 @@ $('sheet').addEventListener('click',ev=>{
 $('sheet').addEventListener('change',ev=>{const i=ev.target;if(/^(m|mv)-ga$/.test(i.id)){const p=i.id.slice(0,-3);$(p+'-gnw').hidden=i.value!=='altro';if(i.value==='altro')$(p+'-gn').focus();return}if(i.id==='mv-g')setTimeout(()=>updGa('mv'));if(i.id==='sv-g'){$('sv-c').innerHTML=mvOpts(i.value,edit.id);mvVis();return}if(i.id==='sv-c'){mvVis();return}if(i.id==='f-gi'){$('f-ix').hidden=!i.checked}if(i.id==='i-ac'){$('i-anw').hidden=i.value!=='altro';if(i.value==='altro')$('i-an').focus()}if(edit&&edit.merge&&/^v-/.test(i.id)){edit.merge=null;$('v-msg').hidden=true;$('sheet').querySelector('.pri').textContent='Salva'}if(i.id==='m-p')updFee('m');if(i.id==='mv-g'){$('mv-c').innerHTML=catOpts(i.value);const c=cat($('mv-c').value);if(c)for(const b of $('f-t').children)b.setAttribute('aria-pressed',(b.dataset.t==='1')===(c.d>0));edit.inc=c?c.d>0:edit.inc}if(i.id==='f-g'){$('f-c').innerHTML=catOptsNew(i.value);newVis()}if(i.id==='f-c'){if(i.value.startsWith('x:')){const id=adopt(i.value);i.innerHTML=catOptsNew($('f-g').value);i.value=id||'__new'}newVis()}if(i.id==='v-g'){$('v-sw').hidden=i.value!=='auto';$('v-nw').hidden=i.value!=='auto'||$('v-s').value!=='__new'}if(i.id==='v-s')$('v-nw').hidden=i.value!=='__new'});
 $('sheet').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.closest('.mvadd')){ev.preventDefault();$('m-add').click()}});
 $('sheet').addEventListener('submit',ev=>{ev.preventDefault();if(!edit||edit.mode==='cc')return;
+ if(edit.mode==='satimp'){const b=ev.submitter||$('sheet').querySelector('button[type=submit]');if(b){b.disabled=true;b.textContent='Salvataggio…'}satSave().then(()=>{close();render();toast('Movimenti Satispay aggiornati')}).catch(()=>{if(b){b.disabled=false;b.textContent='Salva su Dropbox'}toast('Dropbox non raggiungibile: riprova')});return}
  if(edit.mode==='mvoce'){const src=cat(edit.id),m=edit.m,g=$('sv-g').value,sv=$('sv-c').value;let dst=cat(sv),nuovo=null;
   if(sv==='__new'){const n=$('sv-n').value.trim();if(!n){$('sv-n').focus();toast('Scrivi il nome del nuovo capitolo');return}const s0=g==='auto'?$('sv-s').value:'';dst=S.cats.find(x=>x.g===g&&(x.s||'')===s0&&vk(x)===n.toLowerCase())||null;if(!dst)nuovo={n,s:s0,d:src.d}}
   else if(sv.startsWith('x:')){const [,k,oid]=sv.split(':');let o=null;try{o=(JSON.parse(localStorage.getItem(ACCTS[k].key)).cats||[]).find(x=>x.id===oid)}catch(e){}if(!o){toast('Capitolo non trovato, riprova');return}dst=S.cats.find(x=>x.g===g&&(x.s||'')===(o.s||'')&&vk(x)===vk(o))||null;if(!dst)nuovo={n:o.n,s:o.s||'',d:o.d||src.d}}
@@ -1236,10 +1237,10 @@ async function ccRead(keys,again){if(CC.reading)return;CC.reading=true;let n=0,b
 /* ---------- Importazione PDF (trascina o scegli): estratti conto banca + carta di credito, contratti di investimento ----------
    Gli estratti vengono riconosciuti dal testo, rinominati e salvati nella cartella dell'app su Dropbox; nulla viene salvato senza conferma. */
 const IMP={items:[],busy:false};
-const impZone=k=>`<div class="impz" data-impz="${k}"><div><b>${k==='inv'?'Importa un contratto di investimento':'Importa estratti conto'}</b><span>${k==='inv'?'Trascina qui il PDF: leggo i dati e ti propongo un nuovo investimento o di associarlo a uno già inserito.':'Trascina qui i PDF della banca o della carta di credito: li riconosco, li rinomino e li salvo nella cartella giusta.'}</span></div><label class="impb">Scegli PDF<input type="file" accept="application/pdf,.pdf" ${k==='inv'?'':'multiple'} data-impf="${k}" hidden></label></div>`;
-const impKind=()=>ui.v==='inv'?'inv':(ui.v==='anno'||ui.v==='carta')?'ec':null;
+const impZone=k=>`<div class="impz" data-impz="${k}"><div><b>${k==='inv'?'Importa un contratto di investimento':k==='sat'?'Importa l\'export Satispay':'Importa estratti conto'}</b><span>${k==='sat'?'Trascina qui il PDF "Lista Transazioni" scaricato da Satispay: leggo i movimenti e aggiorno questa pagina.':k==='inv'?'Trascina qui il PDF: leggo i dati e ti propongo un nuovo investimento o di associarlo a uno già inserito.':'Trascina qui i PDF della banca o della carta di credito: li riconosco, li rinomino e li salvo nella cartella giusta.'}</span></div><label class="impb">Scegli PDF<input type="file" accept="application/pdf,.pdf" ${k==='inv'?'':'multiple'} data-impf="${k}" hidden></label></div>`;
+const impKind=()=>ui.v==='sat'?'sat':ui.v==='inv'?'inv':(ui.v==='anno'||ui.v==='carta')?'ec':null;
 function impNeedDbx(){if(dbx&&dbx.rt)return false;toast('Collega prima Dropbox (pallino in alto): i PDF vanno salvati lì');return true}
-function impFiles(fl,k){const fs=[...fl].filter(f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf');if(!fs.length){toast('Servono file PDF');return}if(impNeedDbx())return;if(k==='inv')invImport(fs[0]);else ecImport(fs)}
+function impFiles(fl,k){const fs=[...fl].filter(f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf');if(!fs.length){toast('Servono file PDF');return}if(impNeedDbx())return;if(k==='sat')satImport(fs);else if(k==='inv')invImport(fs[0]);else ecImport(fs)}
 document.addEventListener('dragover',ev=>{if(!impKind()||!ev.dataTransfer||![...ev.dataTransfer.types].includes('Files'))return;ev.preventDefault();ev.dataTransfer.dropEffect='copy';document.querySelectorAll('.impz').forEach(z=>z.classList.add('on'))});
 document.addEventListener('dragleave',ev=>{if(ev.relatedTarget==null)document.querySelectorAll('.impz').forEach(z=>z.classList.remove('on'))});
 document.addEventListener('drop',ev=>{const k=impKind();if(!k||!ev.dataTransfer||!ev.dataTransfer.files.length)return;ev.preventDefault();document.querySelectorAll('.impz').forEach(z=>z.classList.remove('on'));if(edit&&edit.mode!=='imp')return;impFiles(ev.dataTransfer.files,k)});
@@ -1364,7 +1365,7 @@ const satWho=x=>x.tipo==='Dalla Banca'?'Ricarica dalla banca':x.tipo==='Verso la
 const satKind=x=>/Persona/.test(x.tipo)?'persona':x.tipo==='a un Negozio'?'negozio':x.tipo==='PagoPA'?'pagopa':/Banca/.test(x.tipo)?'banca':'altro';
 const dfull=d=>`${+d.slice(8,10)} ${MESI[mon(d)].toLowerCase()} ${d.slice(0,4)}`;
 function renderSat(){SATKEYS.length=0;const D=SAT.d,all=(D&&D.mov)||[],L=all.filter(x=>yr(x.d)===YEAR&&x.stato!=='Annullato').sort((a,b)=>(b.d+b.h).localeCompare(a.d+a.h));
- let h=`<h1>Satispay</h1><p class="lead">Movimenti dall'export di Satispay${D&&D.dal?` (dal ${dfull(D.dal)} al ${dfull(D.al)})`:''}${SAT.src?`, dati da ${esc(SAT.src)}`:''}. Questa pagina legge soltanto e non modifica i conti.</p>`;
+ let h=`<h1>Satispay</h1><p class="lead">Movimenti dall'export di Satispay${D&&D.dal?` (dal ${dfull(D.dal)} al ${dfull(D.al)})`:''}${SAT.src?`, dati da ${esc(SAT.src)}`:''}. Questa pagina legge soltanto e non modifica i conti.</p>${impZone('sat')}`;
  if(!L.length){$('main').innerHTML=h+`<p class="mute">Nessun movimento Satispay per il ${YEAR}.${!D?' Collega Dropbox per leggere il file dei movimenti.':''}</p>`;return}
  const sum=f=>L.filter(f).reduce((a,x)=>a+x.imp,0),cnt=f=>L.filter(f).length,last=L[0];
  const ric=x=>x.tipo==='Dalla Banca',pers=x=>satKind(x)==='persona',neg=x=>['negozio','pagopa'].includes(satKind(x));
@@ -1393,9 +1394,34 @@ function renderSat(){SATKEYS.length=0;const D=SAT.d,all=(D&&D.mov)||[],L=all.fil
   h+=`<tr class="rl0 yg rx" data-rkey="${esc(key)}" aria-expanded="${op}" tabindex="0"><td><span class="chev"></span>${MESI[m]}</td><td class="num">${R.length?eur(r,1):'—'}<small>${R.length?R.length+(R.length===1?' ricarica':' ricariche'):''}</small></td><td class="num">${M.length?eur(-p):'—'}</td><td class="num ${ok?'':'neg'}">${ok?'—':eur(df,1)}</td><td><span class="satst ${ok?'ok':'ko'}">${ok?'quadra':M.length?'da controllare':'manca sul conto'}</span></td></tr>`;
   h+=R.map(x=>`<tr class="rl1" ${op?'':'hidden'}><td style="padding-left:30px">${dshort(x.d)} · ${esc(x.h)}<small>ricarica Satispay</small></td><td class="num">${eur(x.imp,1)}</td><td></td><td></td><td></td></tr>`).join('')+M.map(x=>`<tr class="rl1" ${op?'':'hidden'}><td style="padding-left:30px">${dshort(x.d)}<small>Conto Paolo${x.t?' · '+esc(x.t):''}</small></td><td></td><td class="num">${eur(x.v)}</td><td></td><td></td></tr>`).join('')}
  h+=`<tr class="sattot"><td>Totale ${YEAR}</td><td class="num">${eur(tR,1)}</td><td class="num">${eur(-tP)}</td><td class="num ${Math.abs(tP-tR)<.005?'':'neg'}">${Math.abs(tP-tR)<.005?'—':eur(tP-tR,1)}</td><td><span class="satst ${okN===tot?'ok':'ko'}">${okN}/${tot} mesi</span></td></tr></tbody></table></div>`;
- h+=`<p class="hint">Movimenti letti dall'export Satispay: ${all.length}. Per aggiornare, genera un nuovo export PDF da Satispay.</p>`;
+ h+=`<p class="hint">Movimenti letti dall'export Satispay: ${all.length}. Per aggiornare, scarica da Satispay un nuovo export PDF e caricalo qui sopra: i movimenti già presenti non vengono duplicati.</p>`;
  $('main').innerHTML=h}
 const SATKEYS=[];
+const SAT_MES={gen:1,feb:2,mar:3,apr:4,mag:5,giu:6,lug:7,ago:8,set:9,ott:10,nov:11,dic:12};
+function satParse(txt){const L=txt.split('\n').map(s=>s.trim()),out=[],num=s=>+s.replace(/\./g,'').replace(',','.');let dal='',al='';
+ const pd=(g,m,a)=>`${a}-${String(SAT_MES[m]).padStart(2,'0')}-${String(g).padStart(2,'0')}`;
+ for(const l of L){const p=/Dal (\d{1,2}) (\w+) (\d{4}) al (\d{1,2}) (\w+) (\d{4})/.exec(l);if(p){const mm=s=>Object.keys(SAT_MES).find(k=>s.toLowerCase().startsWith(k));dal=pd(p[1],mm(p[2]),p[3]);al=pd(p[4],mm(p[5]),p[6]);break}}
+ const re=/^(\d{1,2}) (gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic) (\d{4}) {2,}(.*?) {2,}(-?[\d.]+,\d\d) € {2,}(.+?) {2,}(-?[\d.]+,\d\d) € {2,}(-?[\d.]+,\d\d) € {2,}([0-9a-f-]{36})$/;
+ for(let i=0;i<L.length;i++){const m=re.exec(L[i]);if(!m)continue;const t=/^(\d\d:\d\d)(?: {2,}(.*))?$/.exec(L[i+1]||'')||[];const st=/^(Approvato|In corso|Annullato|Rimborso)/.test(L[i+2]||'')?L[i+2]:'';
+  let nome=m[4],handle='',info=t[2]||'';if(nome.startsWith('@')){handle=nome;nome=''}if(info.startsWith('@')){handle=info;info=''}
+  out.push({id:m[9],d:pd(m[1],m[2],m[3]),h:t[1]||'',nome,handle,info,imp:num(m[5]),tipo:m[6],stato:st||'Approvato',disp:num(m[8])})}
+ return{dal,al,mov:out}}
+/* importazione dell'export PDF di Satispay ("Lista Transazioni"): unisce i movimenti per ID e li salva in /satispay */
+async function satImport(fs){const all=[];let dal='',al='';const bufs=[];
+ for(const f of fs){try{const buf=await f.arrayBuffer(),r=satParse(await impText(buf));if(!r.mov.length){toast(`${f.name}: non sembra un export Satispay`);continue}all.push(...r.mov);bufs.push({buf,al:r.al||TODAY});if(r.dal&&(!dal||r.dal<dal))dal=r.dal;if(r.al&&r.al>al)al=r.al}catch(e){toast(`${f.name}: non riesco a leggerlo`)}}
+ if(!all.length)return;const cur=(SAT.d&&SAT.d.mov)||[],byId=new Map(cur.map(x=>[x.id,x]));let nuovi=0,agg=0;
+ for(const x of all){const o=byId.get(x.id);if(!o)nuovi++;else if(JSON.stringify(o)!==JSON.stringify(x))agg++;byId.set(x.id,x)}
+ const mov=[...byId.values()].sort((a,b)=>(b.d+b.h).localeCompare(a.d+a.h)),ch=[...mov].reverse();let salti=0;for(let i=1;i<ch.length;i++)if(Math.abs(ch[i-1].disp+ch[i].imp-ch[i].disp)>.005)salti++;
+ const D=SAT.d||{};edit={mode:'satimp',mov,bufs,dal:D.dal&&D.dal<dal?D.dal:dal,al:D.al&&D.al>al?D.al:al};
+ $('sheet').innerHTML=`<div class="grab"></div><h2>Importa export Satispay</h2><div class="mo">${fs.length===1?esc(fs[0].name):fs.length+' file'}</div>
+ <p>Ho letto <b>${all.length}</b> movimenti${dal?` dal ${dfull(dal)} al ${dfull(al)}`:''}: <b>${nuovi}</b> nuovi, ${agg} aggiornati, ${all.length-nuovi-agg} già presenti.</p>
+ <p class="${salti?'neg':'mute'}">${salti?`Attenzione: in ${salti} punti la disponibilità non segue dal movimento precedente (forse manca un periodo tra un export e l'altro).`:'Controllo della disponibilità: ogni movimento torna con il precedente.'}</p>
+ <p class="mute">Salvo i movimenti in <code>satispay/movimenti satispay.json</code> e una copia del PDF nella stessa cartella. I conti non vengono modificati.</p>
+ <div class="acts"><button type="button" id="f-x">Annulla</button><button type="submit" class="pri">Salva su Dropbox</button></div>`;openScrim()}
+async function satSave(){const e=edit,o={app:'conti-satispay',v:1,salvato:new Date().toISOString(),dal:e.dal,al:e.al,mov:e.mov};
+ await impUpload(SAT.path,new Blob([JSON.stringify(o,null,1)]),true);for(const b of e.bufs)try{await impUpload(`/satispay/export satispay ${b.al}.pdf`,b.buf,true)}catch(x){}
+ SAT.d=o;SAT.src='Dropbox';try{localStorage.setItem(SAT.ls,JSON.stringify(o))}catch(x){}}
+
 function renderCarta(){
  if(!ui.cc)ui.cc={ys:[YEAR],yy:YEAR,m:null,mode:'cat',q:'',dacl:false,cap:null};const U=ui.cc;if(U.yy!==YEAR){U.yy=YEAR;U.ys=[YEAR];U.m=null}
  const YS=ccYears();U.ys=U.ys.filter(y=>YS.includes(y)).sort((a,b)=>a-b);if(!U.ys.length&&YS.length){U.ys=[YS.includes(yr(TODAY))?yr(TODAY):YS[YS.length-1]];U.m=null}
@@ -1509,7 +1535,7 @@ $('main').addEventListener('click',ev=>{if(ui.v!=='carta')return;const U=ui.cc;i
  const mv=ev.target.closest('[data-ccid]');if(mv){ccSheet(mv.dataset.ccid);return}},true);
 $('main').addEventListener('click',ev=>{const b=ev.target.closest('[data-rcce]');if(!b||ui.v!=='riep')return;ev.stopPropagation();ui.r.cce=b.dataset.rcce==='1';if(ui.r.cce&&!CC.d&&dbx&&dbx.rt)ccPull();render()},true);
 $('main').addEventListener('input',ev=>{if(ev.target.id!=='cc-q')return;ui.cc.q=ev.target.value;ui.cc.lim=0;$('ccmvl').innerHTML=ccMovList()});
-const APPV='202612101720';let upShown=false;
+const APPV='202612101735';let upShown=false;
 async function checkUpdate(){if(upShown||location.protocol==='file:')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APPV){upShown=true;$('tmsg').textContent='Nuova versione dell\'app disponibile';$('undo').hidden=false;$('undo').textContent='Aggiorna';$('undo').onclick=()=>location.reload();$('toast').classList.add('on');clearTimeout(tt)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();invPull();ragPull();checkUpdate();if(ui.v==='carta')ccOpen()}});checkUpdate();
 status(dbx&&dbx.rt?'Dropbox · lettura…':'Non collegato a Dropbox','');
