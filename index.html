@@ -1235,6 +1235,14 @@ async function ccRead(keys,again){if(CC.reading)return;CC.reading=true;let n=0,b
  CC.reading=false;if(n){ccSave();toast(again?`Riletto ${ccMk(keys[0])} ${keys[0].slice(0,4)}`:n===1?`Letto l'estratto conto della carta di ${ccMk(keys[0])} ${keys[0].slice(0,4)}`:`Letti ${n} estratti conto della carta`)}
  if(bad.length)setTimeout(()=>toast(`Controlla ${bad.map(k=>ccMk(k)+' '+k.slice(0,4)).join(', ')}: il totale dei movimenti non torna con il PDF`),3500);if(ui.v==='carta'&&!edit)render()}
 /* --- pagina --- */
+/* PDF (estratti conto, contratti): li apro in una nuova scheda invece di scaricarli.
+   I link temporanei di Dropbox forzano il download: scarico il file e lo apro come PDF nel browser. */
+document.addEventListener('click',ev=>{const a=ev.target.closest&&ev.target.closest('a.ecb[href^="https://"]');if(!a||ev.button||ev.metaKey||ev.ctrlKey||ev.shiftKey)return;
+ if(navigator.standalone)return;/* web app sull'iPhone: lascia fare a iOS, che i PDF li mostra già in anteprima */
+ ev.preventDefault();const href=a.href,w=window.open('','_blank');
+ try{if(w){w.document.title=a.title||'PDF';w.document.body.innerHTML='<p style="font:16px system-ui,sans-serif;padding:24px;color:#555">Apro il PDF…</p>'}}catch(e){}
+ fetch(href).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob()}).then(b=>{const u=URL.createObjectURL(new Blob([b],{type:'application/pdf'}));if(w)w.location.href=u;else location.href=u;setTimeout(()=>URL.revokeObjectURL(u),600000)})
+ .catch(()=>{if(w)w.location.href=href;else location.href=href})},true);
 /* ---------- Importazione PDF (trascina o scegli): estratti conto banca + carta di credito, contratti di investimento ----------
    Gli estratti vengono riconosciuti dal testo, rinominati e salvati nella cartella dell'app su Dropbox; nulla viene salvato senza conferma. */
 const IMP={items:[],busy:false};
@@ -1536,7 +1544,7 @@ $('main').addEventListener('click',ev=>{if(ui.v!=='carta')return;const U=ui.cc;i
  const mv=ev.target.closest('[data-ccid]');if(mv){ccSheet(mv.dataset.ccid);return}},true);
 $('main').addEventListener('click',ev=>{const b=ev.target.closest('[data-rcce]');if(!b||ui.v!=='riep')return;ev.stopPropagation();ui.r.cce=b.dataset.rcce==='1';if(ui.r.cce&&!CC.d&&dbx&&dbx.rt)ccPull();render()},true);
 $('main').addEventListener('input',ev=>{if(ev.target.id!=='cc-q')return;ui.cc.q=ev.target.value;ui.cc.lim=0;$('ccmvl').innerHTML=ccMovList()});
-const APPV='202612101750';let upShown=false;
+const APPV='202612111200';let upShown=false;
 async function checkUpdate(){if(upShown||location.protocol==='file:')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APPV){upShown=true;$('tmsg').textContent='Nuova versione dell\'app disponibile';$('undo').hidden=false;$('undo').textContent='Aggiorna';$('undo').onclick=()=>location.reload();$('toast').classList.add('on');clearTimeout(tt)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();invPull();ragPull();checkUpdate();if(ui.v==='carta')ccOpen()}});checkUpdate();
 status(dbx&&dbx.rt?'Dropbox · lettura…':'Non collegato a Dropbox','');
