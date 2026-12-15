@@ -480,7 +480,19 @@ const full=c=>c.s?c.s+' · '+c.n:c.n;
 const ser=()=>JSON.stringify(S,(k,v)=>k==='m'&&Array.isArray(v)?undefined:v);
 const blank=()=>MESI.map(()=>({p:null,k:false,t:''}));
 function hydrate(){if(!S.inv)S.inv=[];vSortAll();if(COM_APPLY&&COMG&&COMG.length){S.groups=COMG.map(g=>[...g]);COM_APPLY=false}{const gs=new Set(S.groups.map(g=>g[0]));for(const c of S.cats)if(!gs.has(c.g)){S.groups.push([c.g,'Senza categoria']);gs.add(c.g)}}for(const x of S.mov)if(x.pm==='RID')x.pm='RID/addebito';for(const c of S.cats){if(!c.y)c.y={};if(c.m&&!c.y[YEAR])c.y[YEAR]=c.m;c.m=c.y[YEAR]||(c.y[YEAR]=blank())}
- const ini=S.cats.find(c=>c.g==='ini');if(ini&&ini.m[0].p==null&&!S.mov.some(x=>x.cat===ini.id&&yr(x.d)===YEAR)){const prev=S.mov.filter(x=>yr(x.d)===YEAR-1);if(prev.length){ini.m[0].p=Math.round(prev.reduce((a,x)=>a+x.v,0)*100)/100;ini.m[0].t='riporto dal 31/12/'+(YEAR-1)+': controlla e conferma'}}}
+ iniAuto()}
+/* saldo iniziale di gennaio a preventivo = saldo finale previsto dell'anno prima (a catena sugli anni successivi).
+   Vale finché non registri il movimento del saldo iniziale o non scrivi a mano un altro preventivo. */
+const iniIsAuto=e=>e.p==null||(e.a!=null&&e.p===e.a)||(e.a==null&&/^riporto dal 31\/12\//.test(e.t||''));
+function yEnd(y,dp=0){/* saldo previsto al 31/12 dell'anno y: movimenti dove ci sono, preventivi per il resto (come il Saldo previsto del Mese) */
+ const sm={};let any=false;for(const x of S.mov)if(yr(x.d)===y){const k=x.cat+'|'+mon(x.d);sm[k]=(sm[k]||0)+x.v}
+ let tot=0;for(const c of S.cats){const ys=c.y&&c.y[y];for(let m=0;m<12;m++){const e=(ys&&ys[m])||{},k=c.id+'|'+m,cv=k in sm?Math.round(sm[k]*100)/100:null;let p=e.p??null;
+  if(c.g==='ini'&&m===0&&cv==null&&iniIsAuto(e)&&dp<20){const q=yEnd(y-1,dp+1);if(q!=null)p=q}
+  if(cv==null&&p==null)continue;any=true;const s=e.k||(cv!=null&&p!=null&&Math.abs(cv-p)<.005)?'ok':cv!=null?'part':'open';
+  tot+=s==='ok'?(cv??p??0):s==='part'?(Math.abs(cv)>Math.abs(p??0)?cv:(p??0)):(p??0)}}
+ return any?Math.round(tot*100)/100:null}
+function iniAuto(){const ini=S.cats.find(c=>c.g==='ini');if(!ini)return;const e=ini.m[0];if(S.mov.some(x=>x.cat===ini.id&&yr(x.d)===YEAR&&mon(x.d)===0)||!iniIsAuto(e))return;
+ const v=yEnd(YEAR-1);if(v==null)return;e.p=v;e.a=v;if(!e.t||/^(riporto dal 31\/12\/|saldo finale previsto )/.test(e.t))e.t='saldo finale previsto '+(YEAR-1)+', si aggiorna da solo'}
 let wt=null,busy=false,lastUp=null,ready=false;
 const hm=()=>{const d=new Date();return pad2(d.getHours())+':'+pad2(d.getMinutes())};
 function status(txt,cls){$('stxt').textContent=txt;$('sdot').className=cls||''}
@@ -1544,7 +1556,7 @@ $('main').addEventListener('click',ev=>{if(ui.v!=='carta')return;const U=ui.cc;i
  const mv=ev.target.closest('[data-ccid]');if(mv){ccSheet(mv.dataset.ccid);return}},true);
 $('main').addEventListener('click',ev=>{const b=ev.target.closest('[data-rcce]');if(!b||ui.v!=='riep')return;ev.stopPropagation();ui.r.cce=b.dataset.rcce==='1';if(ui.r.cce&&!CC.d&&dbx&&dbx.rt)ccPull();render()},true);
 $('main').addEventListener('input',ev=>{if(ev.target.id!=='cc-q')return;ui.cc.q=ev.target.value;ui.cc.lim=0;$('ccmvl').innerHTML=ccMovList()});
-const APPV='202612111200';let upShown=false;
+const APPV='202612151930';let upShown=false;
 async function checkUpdate(){if(upShown||location.protocol==='file:')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APPV){upShown=true;$('tmsg').textContent='Nuova versione dell\'app disponibile';$('undo').hidden=false;$('undo').textContent='Aggiorna';$('undo').onclick=()=>location.reload();$('toast').classList.add('on');clearTimeout(tt)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();invPull();ragPull();checkUpdate();if(ui.v==='carta')ccOpen()}});checkUpdate();
 status(dbx&&dbx.rt?'Dropbox · lettura…':'Non collegato a Dropbox','');
