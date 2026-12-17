@@ -266,6 +266,9 @@ td.p{background:repeating-linear-gradient(135deg,var(--az) 0 6px,transparent 6px
 .satst{display:inline-block;border-radius:10px;padding:2px 9px;font-size:12px;font-weight:600}
 .satst.ok{background:#dff3e8;color:#0f7a43}.satst.ko{background:#fde3df;color:#b3261e}
 .satm,.ts{display:none}
+.card.lastreg{margin-top:12px;padding:14px 18px;background:var(--az);color:var(--ink);border:1px solid var(--azline);box-shadow:none}.lastreg h3{margin:0 0 6px;font-size:14px;color:var(--mute);font-weight:600}
+.lrr{display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:8px 0;border-top:1px solid var(--line)}.lrr:first-of-type{border-top:0}
+.lrr b{font-size:14px}.lrr .lrd{text-align:right;font-weight:600;white-space:nowrap}.lrr small{grid-column:1/-1;color:var(--mute);font-size:12px}.lrr.cur b{color:var(--acc)}
 @media(min-width:900px){nav.tabs button svg{display:none}}
 @media(max-width:700px){.sattab th:nth-child(2),.sattab td:nth-child(2),.sat1 th:nth-child(3),.sat1 td:nth-child(3),.sat1 th:nth-child(4),.sat1 td:nth-child(4),.sat2 th:nth-child(4),.sat2 td:nth-child(4){display:none}.sat2 th:nth-child(2),.sat2 td:nth-child(2){display:table-cell}.satm{display:inline}.sattab td,.sattab th{font-size:12px}.sat2 th,.sat2 td{white-space:normal!important}.sat2 td:first-child{min-width:0}.satst{font-size:10px;padding:1px 6px}.sat2 .chev{margin-right:6px}}
 @media(max-width:480px){nav.tabs .tl{display:none}nav.tabs .ts{display:inline}nav.tabs button{font-size:10px}}
@@ -619,7 +622,7 @@ function renderMese(){
  <div class="fig"><svg id="chart" role="img" aria-label="Andamento del saldo nel ${YEAR}"></svg></div>
  <div class="legend"><span><i></i>saldo effettivo</span><span><i class="d"></i>saldo previsto</span></div>
  <div class="trio"><div>Entrate ${MESI[m].slice(0,3)}<b class="num">${eur(s.inc,1)}</b></div><div>Uscite<b class="num">${eur(s.out)}</b></div><div>Giroconti<b class="num">${eur(s.tr,1)}</b></div></div>
- <div class="prog"><div><b>${s.ok} chiuse</b>, ${s.pt} parziali su ${s.tot} ${s.tot===1?'voce':'voci'}${s.dev?` · scostamento ${eur(s.dev,1)}`:''}</div><div class="bar"><i style="width:${pct}%"></i></div></div></section></div><div class="list"><div class="keyl"><span><i></i>da pagare</span><span><i class="h"></i>parziale</span><span><i class="f"></i>chiusa</span>${toolsHtml('mese')}</div>`;
+ <div class="prog"><div><b>${s.ok} chiuse</b>, ${s.pt} parziali su ${s.tot} ${s.tot===1?'voce':'voci'}${s.dev?` · scostamento ${eur(s.dev,1)}`:''}</div><div class="bar"><i style="width:${pct}%"></i></div></div></section>${lastRegHtml()}</div><div class="list"><div class="keyl"><span><i></i>da pagare</span><span><i class="h"></i>parziale</span><span><i class="f"></i>chiusa</span>${toolsHtml('mese')}</div>`;
  for(const [g,gn0] of S.groups){const gn=esc(gn0);
   const cs=S.cats.filter(c=>c.g===g&&used(c,m));if(!cs.length)continue;
   const sum=cs.reduce((a,c)=>a+eff(c,m),0),ok=cs.filter(c=>st(c,m)==='ok').length,key='mese:'+g;
@@ -697,10 +700,16 @@ async function ecLoad(){if(!dbx||!dbx.rt||!ACCTS[ACCT].ec)return;const k=ecKey()
   EC[k]={links,t:Date.now()}}catch(err){EC[k]={links:e&&e.links||{},t:Date.now()-3*3600e3+60e3}}
  if(ui.v==='anno'&&ecKey()===k)ecPaint()}
 /* ---------- Riepilogo (sola lettura, più conti insieme) ---------- */
-const RD={};let rdBusy=false;
+const RD={};let rdBusy=false,rdAt=0;
+/* ultima registrazione di ogni conto (pagina Mese): il movimento con la data più recente fino a oggi */
+function lastRegHtml(){if(dbx&&Date.now()-rdAt>300000){rdAt=Date.now();setTimeout(()=>riepPull(),50)}
+ const rows=Object.entries(ACCTS).map(([k,a])=>{const d=rdGet(k);let x=null;for(const m of d.mov||[])if(m.d<=TODAY&&(!x||m.d>x.d))x=m;
+  const c=x&&(d.cats||[]).find(c=>c.id===x.cat),gg=x?Math.round((new Date(TODAY)-new Date(x.d))/864e5):null;
+  return `<div class="lrr${k===ACCT?' cur':''}"><b>${esc(a.n)}</b>${x?`<span class="lrd">${dlong(x.d)}</span><small>${esc(c?(c.s&&c.s!==SUBAUTO?c.s+' · ':'')+c.n:'')} · ${eur(x.v,1)}${gg>0?` · ${gg===1?'ieri':gg+' giorni fa'}`:' · oggi'}</small>`:'<small>nessun movimento</small>'}</div>`}).join('');
+ return `<section class="card lastreg" aria-label="Ultima registrazione per conto"><h3>Ultima registrazione</h3>${rows}</section>`}
 function rdLocal(k){try{const o=JSON.parse(localStorage.getItem(ACCTS[k].key));return o&&o.cats?{cats:o.cats,mov:o.mov||[],src:'copia di questo browser'}:null}catch(e){return null}}
 function rdGet(k){if(k===ACCT)return{cats:S.cats,mov:S.mov,src:''};return RD[k]||rdLocal(k)||{cats:[],mov:[],src:'nessun dato'}}
-async function riepPull(){if(rdBusy||!dbx)return;rdBusy=true;try{const at=await token();for(const [k,a] of Object.entries(ACCTS)){if(k===ACCT)continue;const r=await fetch('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{Authorization:'Bearer '+at,'Dropbox-API-Arg':JSON.stringify({path:a.path})}});if(!r.ok)continue;const o=JSON.parse(await r.text()),d=o&&o.dati;if(d&&d.cats)RD[k]={cats:d.cats,mov:d.mov||[],src:'Dropbox, '+new Date().toTimeString().slice(0,5)}}}catch(e){}rdBusy=false;if(ui.v==='riep')render()}
+async function riepPull(){if(rdBusy||!dbx)return;rdAt=Date.now();rdBusy=true;try{const at=await token();for(const [k,a] of Object.entries(ACCTS)){if(k===ACCT)continue;const r=await fetch('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{Authorization:'Bearer '+at,'Dropbox-API-Arg':JSON.stringify({path:a.path})}});if(!r.ok)continue;const o=JSON.parse(await r.text()),d=o&&o.dati;if(d&&d.cats)RD[k]={cats:d.cats,mov:d.mov||[],src:'Dropbox, '+new Date().toTimeString().slice(0,5)}}}catch(e){}rdBusy=false;if(ui.v==='riep'||(ui.v==='mese'&&!edit))render()}
 function riepItems(Y){if(Y==null)Y=YEAR;const R=ui.r,A=R.acc.filter(k=>ACCTS[k]),multi=A.length>1,out=[];let excl=0;
  /* giroconti tra i conti scelti: esclusi quelli segnati e la loro controparte nell'altro conto (stesso mese, importo opposto) */
  const D={},gcat={},X=new Set();for(const k of A){D[k]=rdGet(k);gcat[k]=new Set(D[k].cats.filter(c=>c.g==='gir').map(c=>c.id))}
@@ -1560,7 +1569,7 @@ $('main').addEventListener('click',ev=>{if(ui.v!=='carta')return;const U=ui.cc;i
  const mv=ev.target.closest('[data-ccid]');if(mv){ccSheet(mv.dataset.ccid);return}},true);
 $('main').addEventListener('click',ev=>{const b=ev.target.closest('[data-rcce]');if(!b||ui.v!=='riep')return;ev.stopPropagation();ui.r.cce=b.dataset.rcce==='1';if(ui.r.cce&&!CC.d&&dbx&&dbx.rt)ccPull();render()},true);
 $('main').addEventListener('input',ev=>{if(ev.target.id!=='cc-q')return;ui.cc.q=ev.target.value;ui.cc.lim=0;$('ccmvl').innerHTML=ccMovList()});
-const APPV='202612170935';let upShown=false;
+const APPV='202612171120';let upShown=false;
 async function checkUpdate(){if(upShown||location.protocol==='file:')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APPV){upShown=true;$('tmsg').textContent='Nuova versione dell\'app disponibile';$('undo').hidden=false;$('undo').textContent='Aggiorna';$('undo').onclick=()=>location.reload();$('toast').classList.add('on');clearTimeout(tt)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();invPull();ragPull();checkUpdate();if(ui.v==='carta')ccOpen()}});checkUpdate();
 status(dbx&&dbx.rt?'Dropbox · lettura…':'Non collegato a Dropbox','');
