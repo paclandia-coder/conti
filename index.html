@@ -1319,22 +1319,26 @@ async function invOcr(buf,say){const pj=await ccPdfjs(),T=await tessLoad();const
    await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;const r=await w.recognize(cv);out+=r.data.text+'\n';cv.width=cv.height=0}}finally{await w.terminate()}return out}
 const iNum=s=>s==null?null:parseFloat(String(s).replace(/\s/g,'').replace(/\./g,'').replace(',','.'));
 const MAB={gen:0,feb:1,mar:2,apr:3,mag:4,giu:5,lug:6,ago:7,set:8,ott:9,nov:10,dic:11};
+function isinFull(x){/* aggiunge la cifra di controllo (Luhn) a un ISIN di 11 caratteri */let d='';for(const ch of x)d+=/\d/.test(ch)?ch:String(ch.charCodeAt(0)-55);let s=0,dbl=true;for(let i=d.length-1;i>=0;i--){let n=+d[i];if(dbl){n*=2;if(n>9)n-=9}s+=n;dbl=!dbl}return x+((10-s%10)%10)}
 function invParse(t){const c=t.replace(/[ \t]+/g,' '),g=(re,i=1)=>{const m=re.exec(c);return m?m[i]:null},dt=s=>{const m=/(\d\d)[\/.](\d\d)[\/.](\d{4})/.exec(s||'');return m?`${m[3]}-${m[2]}-${m[1]}`:''};
  /* ISIN: nelle scansioni "IT" può diventare "1T" o "11" */
  const o={},ccFix=x=>{x=x.toUpperCase().replace(/^[1L|]/,'I');return x[0]==='I'&&/[1T7]/.test(x[1])?'IT':x};
  let im=/\b([A-Z1|]{1}[A-Z17])\s*\/\s*(\d{9})\s*\/\s*(\d)\b/.exec(c)||/\b([A-Z]{2})(\d{9})(\d)\b/.exec(c)||/\b([A-Z]{2})([A-Z0-9]{9})(\d)\b/.exec(c);if(im)o.isin=ccFix(im[1])+im[2]+im[3];
- o.desc=im?(c.slice(im.index+im[0].length).split('\n')[0]||'').replace(/["'’”|]+/g,' ').replace(/\s+/g,' ').trim():'';
- o.op=(g(/incarico di\s+(sottoscrivere|acquistare|comprare|vendere|rimborsare)/i)||'').toLowerCase();
+ /* modello "asta" della BCC: "Titolo: IT 000579349 BOT-14DIC27 A" (ISIN senza la cifra di controllo, la calcolo) */
+ if(!im){im=/Titolo:?\s*([A-Z]{2})\s+(\d{9})\b/.exec(c);if(im)o.isin=isinFull(im[1]+im[2])}
+ o.desc=im?(c.slice(im.index+im[0].length).split('\n')[0]||'').replace(/\s*Quantit[àa].*$/i,'').replace(/["'’”|]+/g,' ').replace(/\s+/g,' ').trim():'';
+ o.op=(g(/incarico di\s+(sottoscrivere|acquistare|comprare|vendere|rimborsare)/i)||({sottoscrive:'sottoscrivere',acquista:'acquistare',vende:'vendere',rimborsa:'rimborsare'})[(g(/\b(Sottoscrive|Acquista|Vende|Rimborsa)\b/)||'').toLowerCase()]||'').toLowerCase();
  o.prezzo=iNum(g(/\bPrezzo\s*[^\d\n]{0,3}([\d.]+,\d{2,6})/));
- o.contro=iNum(g(/Controvalore\s+[E€]?\s*([\d.]+,\d\d)/i));
+ o.contro=iNum(g(/Controvalore\s*:?\s*[E€]?\s*([\d.]+,\d\d)/i));
  /* nominale: tra i valori letti (nominale/quantità, Quantità) quello più vicino al controvalore, altrimenti il più frequente */
- {const vs=[...c.matchAll(/(?:nominale\s*\/?\s*quantit[àa']?:?|\bQuantit[àa]\s)\s*([\d.]+,\d+)/gi)].map(m=>iNum(m[1])).filter(v=>v>0);
+ {const vs=[...c.matchAll(/(?:nominale\s*\/?\s*quantit[àa']?:?|\bQuantit[àa]\s*nom\.?\s*:?|\bQuantit[àa]\s)\s*([\d.]+,\d+)/gi)].map(m=>iNum(m[1])).filter(v=>v>0);
   if(vs.length)o.nom=o.contro?vs.sort((a,b)=>Math.abs(a-o.contro)-Math.abs(b-o.contro))[0]:vs.sort((a,b)=>vs.filter(v=>v===b).length-vs.filter(v=>v===a).length)[0]}
- o.comm=iNum(g(/Commissioni\s+[E€]?\s*([\d.]+,\d\d)/i));
- o.tot=iNum(g(/\bTotale\s+[E€]\s*([\d.]+,\d\d)/));
- o.valuta=dt(g(/valuta\s+(\d\d\/\d\d\/\d{4})/i));
- o.data=dt(g(/(?:sportello il|[A-Z]{3,},)\s*(\d\d\/\d\d\/\d{4})/));
- const cm=/addebito sul conto n\.?\s*[A-Z]?\d{0,2}\s*[\/ ]?\s*\d{2}\s*[\/ ]?\s*0?(\d{5})\b/i.exec(c);o.conto=cm?cm[1]:'';
+ o.comm=iNum(g(/Commissioni\s+[E€]?\s*([\d.]+,\d\d)(?!\s*%)/i)||g(/Commissioni\s*:\s*[\d.,]+\s*%\s*[E€]\s*([\d.]+,\d\d)/i));
+ o.rit=iNum(g(/Ritenuta\s*:\s*[\d.,]+\s*%\s*[E€]\s*([\d.]+,\d\d)/i));
+ o.tot=iNum(g(/\bTotale\s+[E€]\s*([\d.]+,\d\d)/)||g(/\bTotale operazione\s*:?\s*[E€]\s*([\d.]+,\d\d)/i));
+ o.valuta=dt(g(/valuta\s+(\d\d[\/.]\d\d[\/.]\d{4})/i));
+ o.data=dt(g(/(?:sportello il|[A-Z]{3,},)\s*(\d\d[\/.]\d\d[\/.]\d{4})/));
+ const cm=/addebito sul conto n\.?\s*[A-Z]?\d{0,2}\s*[\/ ]?\s*\d{2}\s*[\/ ]?\s*0?(\d{5})\b/i.exec(c);o.conto=cm?cm[1]:(g(/sul c\/c\s*\d{2}\s*\/\s*0?(\d{5})\b/i)||'');
  o.ist=/barlassina/i.test(c)?'BCC Barlassina':'';
  const sm=/\b(\d{1,2})\s*(GEN|FEB|MAR|APR|MAG|GIU|LUG|AGO|SET|OTT|NOV|DIC)\s*(\d{2}|\d{4})\b/i.exec(o.desc||'');if(sm){const y=sm[3].length===2?2000+ +sm[3]:+sm[3];o.sc=`${y}-${pad2(MAB[sm[2].toLowerCase()]+1)}-${pad2(+sm[1])}`}else o.sc=dt(g(/scadenza:?\s*(\d\d[\/.]\d\d[\/.]\d{4})/i));
  const ty=(/\b(BOT|BTP|CCT|CTZ)\b/.exec(o.desc||c)||[])[1];
@@ -1343,7 +1347,7 @@ function invParse(t){const c=t.replace(/[ \t]+/g,' '),g=(re,i=1)=>{const m=re.ex
  o.n=ty&&scs?`${ty} ${scs}`:(o.desc||'').replace(/[-_]+/g,' ').trim()||(o.isin||'');
  return o}
 function invPre(o,file){const ac=o.conto?ecAcctOf(o.conto):null,parts=[];
- if(o.isin)parts.push('ISIN '+o.isin);if(o.desc)parts.push(o.desc);if(o.nom)parts.push('nominale '+nf.format(o.nom));if(o.prezzo)parts.push('prezzo '+String(o.prezzo).replace('.',','));if(o.comm)parts.push('commissioni '+eur(o.comm));if(o.data)parts.push('ordine del '+dlong(o.data));
+ if(o.isin)parts.push('ISIN '+o.isin);if(o.desc)parts.push(o.desc);if(o.nom)parts.push('nominale '+nf.format(o.nom));if(o.prezzo)parts.push('prezzo '+String(o.prezzo).replace('.',','));if(o.comm)parts.push('commissioni '+eur(o.comm));if(o.rit)parts.push('ritenuta '+eur(o.rit));if(o.data)parts.push('ordine del '+dlong(o.data));
  return{n:o.n,tipo:o.tipo,ist:o.ist,acct:ac||(o.conto?'altro':ui.acct),acctN:ac?'':o.conto?`c/c 03/0${o.conto}`:'',q:null,inv:o.tot||o.contro||o.nom||null,d:o.valuta||o.data||'',sc:o.sc||'',t:parts.join(' · '),_file:file}}
 async function invImport(f){if(IMP.busy)return;IMP.busy=true;edit={mode:'impinv'};const say=m=>{if(edit&&edit.mode==='impinv'){const e=$('impmsg');if(e)e.textContent=m}};
  $('sheet').innerHTML=`<div class="grab"></div><h2>Contratto di investimento</h2><p class="mute">${esc(f.name)}</p><p id="impmsg">Leggo il PDF…</p><div class="acts"><button type="button" id="f-x">Annulla</button></div>`;openScrim();
@@ -1556,7 +1560,7 @@ $('main').addEventListener('click',ev=>{if(ui.v!=='carta')return;const U=ui.cc;i
  const mv=ev.target.closest('[data-ccid]');if(mv){ccSheet(mv.dataset.ccid);return}},true);
 $('main').addEventListener('click',ev=>{const b=ev.target.closest('[data-rcce]');if(!b||ui.v!=='riep')return;ev.stopPropagation();ui.r.cce=b.dataset.rcce==='1';if(ui.r.cce&&!CC.d&&dbx&&dbx.rt)ccPull();render()},true);
 $('main').addEventListener('input',ev=>{if(ev.target.id!=='cc-q')return;ui.cc.q=ev.target.value;ui.cc.lim=0;$('ccmvl').innerHTML=ccMovList()});
-const APPV='202612151930';let upShown=false;
+const APPV='202612170935';let upShown=false;
 async function checkUpdate(){if(upShown||location.protocol==='file:')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APPV){upShown=true;$('tmsg').textContent='Nuova versione dell\'app disponibile';$('undo').hidden=false;$('undo').textContent='Aggiorna';$('undo').onclick=()=>location.reload();$('toast').classList.add('on');clearTimeout(tt)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();invPull();ragPull();checkUpdate();if(ui.v==='carta')ccOpen()}});checkUpdate();
 status(dbx&&dbx.rt?'Dropbox · lettura…':'Non collegato a Dropbox','');
