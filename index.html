@@ -266,6 +266,11 @@ td.p{background:repeating-linear-gradient(135deg,var(--az) 0 6px,transparent 6px
 .satst{display:inline-block;border-radius:10px;padding:2px 9px;font-size:12px;font-weight:600}
 .satst.ok{background:#dff3e8;color:#0f7a43}.satst.ko{background:#fde3df;color:#b3261e}
 .satm,.ts{display:none}
+.rtab tr.rdx{cursor:pointer}.rtab tr.rdx:hover td{background:color-mix(in srgb,var(--az) 70%,transparent)}
+.rdbtn{margin-left:10px;border:1px solid var(--azline);background:var(--bg);color:var(--acc);border-radius:12px;font:inherit;font-size:12px;padding:1px 9px;cursor:pointer;vertical-align:1px}
+.rdl{max-height:60vh;overflow:auto;margin:8px 0}.rdmh{font-size:12px;font-weight:700;color:var(--mute);margin:12px 0 2px;text-transform:capitalize}
+.rdm{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line)}
+.rdm .rdd{color:var(--mute);font-size:13px}.rdm small{display:block;color:var(--mute);font-size:12px}.rdm b{white-space:nowrap}.rdm.nt{font-style:italic;color:var(--mute)}
 .card.lastreg{margin-top:12px;padding:14px 18px;background:var(--az);color:var(--ink);border:1px solid var(--azline);box-shadow:none}.lastreg h3{margin:0 0 6px;font-size:14px;color:var(--mute);font-weight:600}
 .lrr{display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:8px 0;border-top:1px solid var(--line)}.lrr:first-of-type{border-top:0}
 .lrr b{font-size:14px}.lrr .lrd{text-align:right;font-weight:600;white-space:nowrap}.lrr small{grid-column:1/-1;color:var(--mute);font-size:12px}.lrr.cur b{color:var(--acc)}
@@ -717,11 +722,11 @@ function riepItems(Y){if(Y==null)Y=YEAR;const R=ui.r,A=R.acc.filter(k=>ACCTS[k])
   for(const k of A)for(const x of D[k].mov){if(X.has(x)||yr(x.d)!==Y||!gcat[k].has(x.cat))continue;const kk=k+'|'+x.d.slice(0,7)+'|'+x.v.toFixed(2);if(want[kk]>0){want[kk]--;X.add(x)}}}
  for(const k of A){const d=D[k],byCat={};for(const x of d.mov){if(yr(x.d)!==Y)continue;(byCat[x.cat]=byCat[x.cat]||[]).push(x)}
   for(const c of d.cats){if(c.g==='ini')continue;const ys=(c.y&&c.y[Y])||[],ms=byCat[c.id]||[];
-   const link=multi&&c.g==='gir'&&ms.length>0&&ms.every(x=>X.has(x));let prev=0,cons=0,ok=0,part=0,tot=0;
-   for(let m=R.f;m<=R.t;m++){const e=ys[m]||{},mm=ms.filter(x=>mon(x.d)===m),keep=mm.filter(x=>!X.has(x));excl+=mm.length-keep.length;
+   const link=multi&&c.g==='gir'&&ms.length>0&&ms.every(x=>X.has(x));let prev=0,cons=0,ok=0,part=0,tot=0;const lst=[];
+   for(let m=R.f;m<=R.t;m++){const e=ys[m]||{},mm=ms.filter(x=>mon(x.d)===m),keep=mm.filter(x=>!X.has(x));excl+=mm.length-keep.length;for(const x of keep)lst.push(x);
     const cv=keep.length?keep.reduce((a,x)=>a+x.v,0):null,xs=mm.reduce((a,x)=>a+(X.has(x)?x.v:0),0),p=link?null:e.p==null?null:e.p-xs;/* dal preventivo si toglie la parte di giroconto tra i conti */if(p!=null)prev+=p;if(cv!=null)cons+=cv;
     if(p!=null||cv!=null){tot++;if(e.k||(cv!=null&&p!=null&&Math.abs(cv-p)<.005))ok++;else if(cv!=null)part++}}
-   if(tot)out.push({k,c,prev,cons,ok,part,tot,y:Y})}}
+   if(tot)out.push({k,c,prev,cons,ok,part,tot,y:Y,mv:lst})}}
  if(R.cce&&A.includes('paolo'))ccExplode(out,D.paolo,Y,R);
  return{items:out,excl,multi,A}}
 /* "Esploso carta di credito": l'addebito mensile della carta (Conto Paolo, capitolo Carta di credito) viene sostituito dalle singole spese
@@ -733,9 +738,9 @@ function ccExplode(out,d,Y,R){if(!CC.d)return;const card=d.cats.filter(c=>vk(c)=
   for(const mv of o.movimenti){const cl=ccCl(mv),v=-mv.imp,sb=cl.g==='auto'?cl.s||SUBAUTO:'';moved+=v;
    const ac=d.cats.find(c=>c.g===cl.g&&(cl.g!=='auto'||(c.s||SUBAUTO)===sb)&&vk(c)===cl.c.trim().toLowerCase());
    let it=ac?out.find(x=>x.k==='paolo'&&x.c===ac):virt.get(cl.g+'|'+sb+'|'+cl.c.toLowerCase());
-   if(!it){it={k:'paolo',c:ac||{id:'cc:'+cl.g+'|'+sb+'|'+cl.c,n:cl.c,g:cl.g,s:sb,d:-1},prev:0,cons:0,ok:1,part:0,tot:1,y:Y,cc:true};out.push(it);if(!ac)virt.set(cl.g+'|'+sb+'|'+cl.c.toLowerCase(),it)}
-   it.cons+=v}}
- ci.cons-=moved}
+   if(!it){it={k:'paolo',c:ac||{id:'cc:'+cl.g+'|'+sb+'|'+cl.c,n:cl.c,g:cl.g,s:sb,d:-1},prev:0,cons:0,ok:1,part:0,tot:1,y:Y,cc:true,mv:[]};out.push(it);if(!ac)virt.set(cl.g+'|'+sb+'|'+cl.c.toLowerCase(),it)}
+   it.cons+=v;(it.mv=it.mv||[]).push({d:mv.d,v,t:mv.desc,pm:'Carta di credito',cc:true})}}
+ ci.cons-=moved;if(moved)(ci.mv=ci.mv||[]).push({d:'',v:-moved,t:'spese della carta mostrate nei loro capitoli',nota:true})}
 function riepTree(items,multi){const mode=ui.r.mode,gn=g=>(S.groups.find(x=>x[0]===g)||[g,g])[1],root={kids:new Map()};
  const path=it=>{const c=it.c,s=c.s&&c.s!==SUBAUTO?c.s:'',acc=[it.k,acctName(it.k)];
   if(mode==='cap')return[[c.g+'|'+vk(c),c.n,gn(c.g)],[s+'|'+it.k,[s,multi?acctName(it.k):''].filter(Boolean).join(' · ')||c.n]];
@@ -749,8 +754,18 @@ function riepTree(items,multi){const mode=ui.r.mode,gn=g=>(S.groups.find(x=>x[0]
 const sumOf=(L,f)=>L.reduce((a,x)=>a+x[f],0);
 function rstat(L){const ok=sumOf(L,'ok'),pt=sumOf(L,'part'),tot=sumOf(L,'tot');return{ok,pt,tot,s:tot&&ok===tot?'ok':ok+pt?'part':'open'}}
 function riepYears(A){const ys=new Set([YEAR]);for(const k of A){const d=rdGet(k);for(const x of d.mov)if(x.cat!=='ini')ys.add(yr(x.d));}return[...ys].filter(y=>y>2000).sort((a,b)=>a-b)}
-const RKEYS=[];/* righe apribili del riepilogo, per Espandi/Raggruppa tutto */
-function renderRiep(){RKEYS.length=0;
+const RKEYS=[],RDET=new Map();
+/* dettaglio dei movimenti di una riga del Riepilogo (sola lettura) */
+function riepDet(key){const o=RDET.get(key);if(!o)return;const R=ui.r,multi=R.acc.length>1,L=[];
+ for(const it of o.items)for(const x of it.mv||[])L.push({...x,k:it.k,c:it.c,y:it.y});
+ L.sort((a,b)=>(b.d||'').localeCompare(a.d||''));const tot=L.reduce((a,x)=>a+x.v,0),ys=[...new Set(o.items.map(i=>i.y))].sort();
+ const per=(R.f===0&&R.t===11?'':`${MESI[R.f]}–${MESI[R.t]} `)+ys.join(', ');let h='',last='';
+ for(const x of L){const mk=x.d?x.d.slice(0,7):'';if(mk!==last){last=mk;h+=`<div class="rdmh">${mk?MESI[+mk.slice(5,7)-1]+' '+mk.slice(0,4):'Altro'}</div>`}
+  const cap=(x.c.s&&x.c.s!==SUBAUTO?x.c.s+' · ':'')+x.c.n,sub=[multi?acctName(x.k):'',x.cc?'estratto carta':x.pm||'',gaTxt(x)].filter(Boolean).join(' · ');
+  h+=`<div class="rdm${x.nota?' nt':''}"><span class="rdd">${x.d?dshort(x.d):''}</span><span class="rdc">${esc(x.t&&(x.cc||x.nota)?x.t:cap)}<small>${esc([x.cc||x.nota?cap:x.t,sub].filter(Boolean).join(' · '))}</small></span><b class="num">${eur(x.v,1)}</b></div>`}
+ edit={mode:'riepdet'};$('sheet').innerHTML=`<div class="grab"></div><div class="sht"><h2>${esc(o.label)}</h2></div><div class="mo">${esc(per)} · ${((n)=>n+(n===1?' movimento':' movimenti'))(L.filter(x=>!x.nota).length)} · totale ${eur(tot,1)}</div>
+ <div class="rdl">${h||'<p class="mute">Nessun movimento registrato in questo periodo.</p>'}</div><div class="acts"><button type="button" id="f-x">Chiudi</button></div>`;openScrim()}/* righe apribili del riepilogo, per Espandi/Raggruppa tutto */
+function renderRiep(){RKEYS.length=0;RDET.clear();
  if(!ui.r)ui.r={acc:[ACCT],f:0,t:11,mode:'cat'};const R=ui.r;R.acc=R.acc.filter(k=>ACCTS[k]);if(!R.acc.length)R.acc=[ACCT];
  const AV=riepYears(R.acc);if(!R.yrs)R.yrs=[YEAR];R.yrs=R.yrs.filter(y=>AV.includes(y)).sort((a,b)=>a-b);if(!R.yrs.length)R.yrs=[YEAR];
  if(R.yrs.length>1)return renderRiepCmp(AV);const Y=R.yrs[0];
@@ -771,12 +786,12 @@ function renderRiep(){RKEYS.length=0;
  ${A.filter(k=>k!==ACCT).map(k=>`<p class="rsrc">${esc(acctName(k))}: dati da ${esc(rdGet(k).src)}${!dbx?' — collega Dropbox per averli aggiornati':''}</p>`).join('')}
  <div class="ywrap"><table class="ytab rtab"><thead><tr><th>${R.mode==='cap'?'Capitolo':R.mode==='sub'?'Sottocategoria':'Categoria'}</th><th class="rprev">Preventivo</th><th>Consuntivo</th><th class="rdif">Scostamento</th><th class="rbar">Avanzamento</th></tr></thead><tbody>`;
  const row=(n,lv,vis)=>{const p=sumOf(n.items,'prev'),c=sumOf(n.items,'cons'),d=c-p,st=rstat(n.items),key='riep:'+R.mode+':'+n.key,ex=n.list.length>0,_rk=ex&&RKEYS.push(key),op=ui.open.has(key),q=p?Math.min(Math.abs(c/p),1.5):c?1:0,bad=c<p-.005;
-  let r=`<tr class="rl${lv} ${lv===0?'yg':''} ${ex?'rx':''}" ${ex?`data-rkey="${esc(key)}" aria-expanded="${op}" tabindex="0"`:''} ${vis?'':'hidden'}><td style="padding-left:${12+lv*18}px">${ex?'<span class="chev"></span>':''}${esc(n.label)}${[R.mode!=='cat'?n.sm:'',n.note].filter(Boolean).length?`<small>${esc([R.mode!=='cat'?n.sm:'',n.note].filter(Boolean).join(' · '))}</small>`:''}</td><td class="num rprev">${eur(p,1)}</td><td class="num">${eur(c,1)}<span class="rpm">su ${eur(p,1)}</span></td><td class="num rdif ${bad?'neg':''}">${Math.abs(d)<.005?'—':eur(d,1)}</td><td class="rbar"><div class="rbw"><span class="rpb"><span class="${st.s}" style="width:${Math.round(q/1.5*100)}%"></span><i style="left:${Math.round(100/1.5)}%"></i></span><span class="rpc"><i class="dot ${st.s}"></i>${st.ok}/${st.tot}</span></div></td></tr>`;
+  RDET.set(key,{label:n.label,items:n.items});let r=`<tr class="rl${lv} ${lv===0?'yg':''} ${ex?'rx':'rdx'}" ${ex?`data-rkey="${esc(key)}" aria-expanded="${op}"`:`data-rdet="${esc(key)}"`} tabindex="0" ${vis?'':'hidden'}><td style="padding-left:${12+lv*18}px">${ex?'<span class="chev"></span>':''}${esc(n.label)}${[R.mode!=='cat'?n.sm:'',n.note].filter(Boolean).length?`<small>${esc([R.mode!=='cat'?n.sm:'',n.note].filter(Boolean).join(' · '))}</small>`:''}${ex?`<button type="button" class="rdbtn" data-rdet="${esc(key)}" aria-label="Movimenti di ${esc(n.label)}">movimenti</button>`:''}</td><td class="num rprev">${eur(p,1)}</td><td class="num">${eur(c,1)}<span class="rpm">su ${eur(p,1)}</span></td><td class="num rdif ${bad?'neg':''}">${Math.abs(d)<.005?'—':eur(d,1)}</td><td class="rbar"><div class="rbw"><span class="rpb"><span class="${st.s}" style="width:${Math.round(q/1.5*100)}%"></span><i style="left:${Math.round(100/1.5)}%"></i></span><span class="rpc"><i class="dot ${st.s}"></i>${st.ok}/${st.tot}</span></div></td></tr>`;
   for(const k of n.list)r+=row(k,lv+1,vis&&op);return r};
  h+=tree.length?tree.map(n=>row(n,0,true)).join(''):`<tr><td colspan="5" class="mute">Nessun dato per i filtri scelti.</td></tr>`;
  h+=`</tbody></table></div><p class="hint">La barra mostra il consuntivo rispetto al preventivo (la tacca è il 100 %); in rosso gli scostamenti che peggiorano il saldo. Il saldo iniziale non è conteggiato.</p>`;
  $('main').innerHTML=h}
-function renderRiepCmp(AV){RKEYS.length=0;const R=ui.r,Ys=R.yrs,A=R.acc.filter(k=>ACCTS[k]),multi=A.length>1;let all=[],excl=0;
+function renderRiepCmp(AV){RKEYS.length=0;RDET.clear();const R=ui.r,Ys=R.yrs,A=R.acc.filter(k=>ACCTS[k]),multi=A.length>1;let all=[],excl=0;
  for(const y of Ys){const r=riepItems(y);all=all.concat(r.items);excl+=r.excl}
  const tree=riepTree(all,multi),vy=(L,y)=>L.reduce((a,x)=>a+(x.y===y?x.cons:0),0),pos=(L,y,s)=>L.reduce((a,x)=>a+(x.y===y&&s*x.cons>0?x.cons:0),0);
  const nogir=all.filter(i=>i.c.g!=='gir'),gir=all.filter(i=>i.c.g==='gir');
@@ -798,7 +813,7 @@ function renderRiepCmp(AV){RKEYS.length=0;const R=ui.r,Ys=R.yrs,A=R.acc.filter(k
  <div class="keyl">${toolsHtml('riep')}</div><div class="ywrap"><table class="ytab rtab rcmp"><thead><tr><th>${R.mode==='cap'?'Capitolo':R.mode==='sub'?'Sottocategoria':'Categoria'}</th>${Ys.map(y=>`<th>${y}</th>`).join('')}<th class="rdif">Variazione<small>${Ys[0]} → ${Ys[Ys.length-1]}</small></th><th class="rspkh">Andamento</th></tr></thead><tbody>`;
  const row=(n,lv,vis)=>{const vals=Ys.map(y=>vy(n.items,y)),f=vals[0],l=vals[vals.length-1],d=l-f,mx=Math.max(...vals.map(Math.abs))||1,key='riep:'+R.mode+':'+n.key,ex=n.list.length>0,_rk=ex&&RKEYS.push(key),op=ui.open.has(key);
   const pc=Math.abs(f)>.005?Math.round(d/Math.abs(f)*100):null;
-  let r=`<tr class="rl${lv} ${lv===0?'yg':''} ${ex?'rx':''}" ${ex?`data-rkey="${esc(key)}" aria-expanded="${op}" tabindex="0"`:''} ${vis?'':'hidden'}><td style="padding-left:${12+lv*18}px">${ex?'<span class="chev"></span>':''}${esc(n.label)}${[R.mode!=='cat'?n.sm:'',n.note].filter(Boolean).length?`<small>${esc([R.mode!=='cat'?n.sm:'',n.note].filter(Boolean).join(' · '))}</small>`:''}</td>`+
+  RDET.set(key,{label:n.label,items:n.items});let r=`<tr class="rl${lv} ${lv===0?'yg':''} ${ex?'rx':'rdx'}" ${ex?`data-rkey="${esc(key)}" aria-expanded="${op}"`:`data-rdet="${esc(key)}"`} tabindex="0" ${vis?'':'hidden'}><td style="padding-left:${12+lv*18}px">${ex?'<span class="chev"></span>':''}${esc(n.label)}${[R.mode!=='cat'?n.sm:'',n.note].filter(Boolean).length?`<small>${esc([R.mode!=='cat'?n.sm:'',n.note].filter(Boolean).join(' · '))}</small>`:''}${ex?`<button type="button" class="rdbtn" data-rdet="${esc(key)}" aria-label="Movimenti di ${esc(n.label)}">movimenti</button>`:''}</td>`+
    vals.map(v=>`<td class="num">${Math.abs(v)<.005?'—':eur(v,1)}</td>`).join('')+
    `<td class="num rdif ${d<-.005?'neg':''}">${Math.abs(d)<.005?'—':eur(d,1)}${pc!=null&&Math.abs(d)>=.005?`<small>${pc>0?'+':''}${pc} %</small>`:''}</td>`+
    `<td class="rspkh"><div class="rspk" title="${Ys.map((y,i)=>y+': '+eur(vals[i],1)).join(' · ')}">${vals.map(v=>`<i class="${v<0?'o':'e'}" style="height:${Math.max(Math.round(Math.abs(v)/mx*100),Math.abs(v)>.005?4:0)}%"></i>`).join('')}</div></td></tr>`;
@@ -983,6 +998,7 @@ $('main').addEventListener('click',ev=>{
   const ry=ev.target.closest('[data-ryr]');if(ry){const a=ui.r.yrs,y=+ry.dataset.ryr;if(a.includes(y)){if(a.length>1)a.splice(a.indexOf(y),1)}else a.push(y);render();return}
   const ra=ev.target.closest('[data-ryall]');if(ra){const AV=riepYears(ui.r.acc);ui.r.yrs=ui.r.yrs.length===AV.length?[YEAR]:AV.slice();render();return}
   const pr=ev.target.closest('[data-rper]');if(pr){ui.r.f=0;ui.r.t=pr.dataset.rper==='y'?11:mon(TODAY);render();return}
+  const rdt=ev.target.closest('[data-rdet]');if(rdt){riepDet(rdt.dataset.rdet);return}
   const rx=ev.target.closest('tr.rx[data-rkey]');if(rx){const k=rx.dataset.rkey;ui.open.has(k)?ui.open.delete(k):ui.open.add(k);render();return}}
  if(dblMov(ev))return;
  const bl=ev.target.closest('.mg label');if(bl){const bv=bl.closest('.bv'),inp=bl.querySelector('input'),m=inp?+inp.dataset.m:ui.m,k=bv.dataset.id+'|'+m,tm=Date.now();if(lastTap.k===k&&tm-lastTap.t<400){lastTap={k:'',t:0};if(inp)inp.blur();ui.m=m;openSheet(bv.dataset.id,m);return}lastTap={k,t:tm}}
@@ -1569,7 +1585,7 @@ $('main').addEventListener('click',ev=>{if(ui.v!=='carta')return;const U=ui.cc;i
  const mv=ev.target.closest('[data-ccid]');if(mv){ccSheet(mv.dataset.ccid);return}},true);
 $('main').addEventListener('click',ev=>{const b=ev.target.closest('[data-rcce]');if(!b||ui.v!=='riep')return;ev.stopPropagation();ui.r.cce=b.dataset.rcce==='1';if(ui.r.cce&&!CC.d&&dbx&&dbx.rt)ccPull();render()},true);
 $('main').addEventListener('input',ev=>{if(ev.target.id!=='cc-q')return;ui.cc.q=ev.target.value;ui.cc.lim=0;$('ccmvl').innerHTML=ccMovList()});
-const APPV='202612171120';let upShown=false;
+const APPV='202612180900';let upShown=false;
 async function checkUpdate(){if(upShown||location.protocol==='file:')return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APPV){upShown=true;$('tmsg').textContent='Nuova versione dell\'app disponibile';$('undo').hidden=false;$('undo').textContent='Aggiorna';$('undo').onclick=()=>location.reload();$('toast').classList.add('on');clearTimeout(tt)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();invPull();ragPull();checkUpdate();if(ui.v==='carta')ccOpen()}});checkUpdate();
 status(dbx&&dbx.rt?'Dropbox · lettura…':'Non collegato a Dropbox','');
